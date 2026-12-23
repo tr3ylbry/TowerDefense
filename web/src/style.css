@@ -3071,3 +3071,8 @@ dialog li {
 }
 .upgrade-options button:disabled { opacity: 0.58; cursor: default; }
 .upgrade-options button:focus-visible { outline: 2px solid #a6e4ca; outline-offset: 2px; }
+
+/* Keep upgrade choices on their own line rather than squeezing Unit Stats. */
+.crew-details { flex-wrap: wrap; }
+#upgrade-options { order: 3; flex: 1 1 100%; }
+.crew-detail-actions { order: 2; }
