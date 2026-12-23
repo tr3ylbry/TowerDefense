@@ -1,0 +1,13 @@
+{
+  "baseline": "4507737204724009d4a9d72c9626993541a27d26",
+  "note": "Explicitly reviewed source changes for six gameplay prototypes. All other preserved files must match historical hashes or approved Augie presentation-only edits.",
+  "sources": {
+    "src/game/simulation.ts": "e02e25fa647b4ad6135ac340366e32377beb8d59",
+    "src/game/challenges.ts": "a38b63cef91f61e2820081f21fe449cb88b20ff6",
+    "src/game/missions.ts": "ad8c7e8bb3e50712c46f5cf6e77a536a7f0936a6",
+    "src/game/upgrades.ts": "4df9d68d1eea24acd8b615d778164c5bf48f338b",
+    "src/game/defender-rig.ts": "6dc3f9383a54e8e17f7f6dd2da3d4509f7f5fa87",
+    "src/game/alien-abilities.ts": "adb0e140d347a87cd01bb86c6561ecd3be316cff",
+    "src/campaign/board.ts": "9fc66c49f8ed0c0b723d387dd181579b5dabbcb0"
+  }
+}
