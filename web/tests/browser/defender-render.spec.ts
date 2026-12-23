@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 interface RenderState {
   elapsed: number; textures: string[];
+  original: {key: string; timeScale: number; duration: number}[];
   bodies: {key: string; x: number; y: number; width: number; height: number; originY: number}[];
   arms: {key: string; x: number; y: number; width: number; height: number; angle: number}[];
   rigs: Record<string, {sourceWidth: number; sourceHeight: number; jointX: number; jointY: number; partBounds: number[]}>;
@@ -12,6 +13,7 @@ declare global {
       step(seconds: number): void; pause(): void; resume(): void;
       reduce(value: boolean): void; art(value: string): Promise<void>;
       restart(): void; destroy(): void; inspect(): RenderState;
+      upgrade(): {ok: boolean; message: string};
     };
   }
 }
@@ -56,6 +58,16 @@ test("defender articulation render fixture preserves joints through fire, pause,
     await expect.poll(() => page.evaluate(() => window.tacticalLab.inspect().arms.length)).toBe(2);
     expect(await page.evaluate(() => window.tacticalLab.inspect().textures)).toEqual(textures);
   }
+  // The six historical Augie firing frames must fit the purchased 0.58s cycle,
+  // rather than being repeatedly cut short using the base 0.95s timing.
+  await page.evaluate(() => { window.tacticalLab.reduce(false); });
+  await page.evaluate(() => window.tacticalLab.art("original"));
+  expect((await page.evaluate(() => window.tacticalLab.upgrade())).ok).toBe(true);
+  await page.evaluate(() => window.tacticalLab.step(7.2));
+  await expect.poll(() => page.evaluate(() => {
+    const fire = window.tacticalLab.inspect().original[0];
+    return fire ? fire.duration / fire.timeScale : Number.POSITIVE_INFINITY;
+  })).toBeLessThanOrEqual(0.58 * 1000);
   expect(errors).toEqual([]);
   await page.evaluate(() => window.tacticalLab.destroy());
   await expect(page.locator("canvas")).toHaveCount(0);

@@ -25,6 +25,7 @@ export type { ArtManifest } from "./assets";
 import type { GameEvent, Simulation, Snapshot } from "./game/simulation";
 import { laneThreats } from "./game/threats";
 import { DEFENDER_RIGS, defenderWeaponAngle } from "./game/defender-rig";
+import { upgradeFor } from "./game/upgrades";
 import {
   ALIEN_ANIMATIONS,
   alienPose,
@@ -613,10 +614,13 @@ export function mountBattlefield(options: Options): Battlefield {
         } else {
           sprite.setDisplaySize(original.width, original.height);
           const duration = sprite.anims.currentAnim?.duration ?? 0;
+          const firingCycle = tower.upgrade
+            ? upgradeFor(tower.kind, tower.upgrade)?.cooldown ?? definition.cooldown
+            : definition.cooldown;
           sprite.anims.timeScale =
             state.speed *
             (sprite.anims.currentAnim?.key.endsWith("-fire")
-              ? Math.max(1, duration / (definition.cooldown * 800))
+              ? Math.max(1, duration / (firingCycle * 800))
               : 1);
         }
         if (artwork && rig) {
