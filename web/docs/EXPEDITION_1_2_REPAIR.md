@@ -6,6 +6,18 @@ Repair starts at `bc306ba9a12d01dc230d36aecaccf44b34e927f5` on `feat/tactical-ex
 
 The intermediate TS6133 unused `hard` error was already repaired: the starting head passed its fast workflow and clean local check (248 rules, strict TypeScript and both builds). [The original browser workflow](https://github.com/tr3ylbry/TowerDefense/actions/runs/51217748245) was queued when inspected, with no failed job/step to diagnose. Queued checks and canceled superseded runs are not code failures. Final workflow results belong to the exact-head checks linked from PR #8; this report does not turn pending jobs into passes.
 
+## Follow-up review of eda0c24
+
+[The first green matrix](https://github.com/tr3ylbry/TowerDefense/actions/runs/51241124514) verified the earlier build. Further edge cases exposed several gaps.
+
+- **Blast order and hit feedback.** An explosion that killed a ManHunter could deal 30 or 40 damage to the same sheltered alien depending on array order. Shelter now uses the state immediately before each projectile hits. A subsequent shot sees the escort's death, even in the same simulation tick. When Augie bypasses a Tank's plating, the renderer identifies shelter as the source of resistance. Tests cover both enemy orders, following fire, damage totals, kills and rendered labels.
+- **Timing.** Rounding every Rapid Penetrator cycle up to a 50 ms tick made the advertised 0.58 s interval 0.60 s. Carrying fractional time during continuous fire gives five intervals in 2.90 s. Idle guns cannot accumulate shots. Field tools now count integer ticks from activation, so the Bridge slow ends after exactly 120 movement steps and the cooldown ends after 460. The button refreshes at its own countdown boundaries even when the player activates it between whole seconds.
+- **Choosing upgrades.** The previous keyboard check focused a button directly. It now uses Escape to return to the deployed tile, Enter to inspect it and Tab to reach both choices. Damage, firing interval and price are visible before purchase. The readout identifies the selected lane, tile and health. The guide clarifies that salvage refunds 40% of the base price only.
+- **Prototype identity.** The earlier ZIP had correct metadata but displayed RC 2 in the header, and the full build displayed 1.1. Both use the prototype edition in the packaging configuration. Browser and extracted archive checks verify the displayed text.
+- **Challenge evidence.** The reusable campaign test helper silently ran Normal for all three new modes. The separate 675-run study already selected them explicitly. The helper now selects the requested variant or fails, and avoids reserving plant slots in No-growers. Real simulated wins in each variant must leave both empty and existing Normal records unchanged.
+
+The 675-run replay retained the same win, loss and shield outcomes. One policy bought an additional upgrade. The study still measures policies without plants. Separate campaign tests now exercise income purchases and their restriction.
+
 ## Confirmed repairs
 
 | Defect | Cause and correction | Regression evidence |
@@ -38,7 +50,7 @@ Release verification retains its runtime allowlist, source/provenance chains, 24
 
 ## Validation plan and evidence
 
-The final suite contains **254 rule tests**, **88 full browser scenarios per engine (264 checks)** and **72 Expedition-only scenarios per engine (216 checks)**: **480 required browser checks**, plus types, both builds, integrity/provenance, animation preservation, parity and extracted-archive smoke. Tests retain their existing timeouts. The new natural boss encounter has its own bounded 150-second budget for an actual mission; it does not change an existing timeout.
+The final suite contains **262 rule tests**, **88 full browser scenarios per engine (264 checks)** and **72 Expedition-only scenarios per engine (216 checks)**: **480 required browser checks**, plus types, both builds, integrity/provenance, animation preservation, parity and extracted-archive smoke. Tests retain their existing timeouts. The new natural boss encounter has its own bounded 150-second budget for an actual mission; it does not change an existing timeout.
 
 Local exploration initially used two workers and timed out in seven old scenarios under concurrent rendering. Those incomplete-run records are diagnostic, not a passing matrix. All 15 focused Chromium scenarios then passed serially with the original assertions/timeouts. The production-renderer fixture and the three upgraded Augie layouts passed focused checks. The natural Nest warning/pause/slam encounter passed in Chromium. The added Combat Analysis assertions require keyboard disclosure, one retained defender row, bounded report width, horizontal keyboard scrolling and reachable result controls across three layouts.
 
@@ -66,7 +78,7 @@ The optional macOS `fsevents` install-script approval warning is separate from t
 
 ## Deterministic balance observations
 
-`node scripts/research/tactical-1.2.cjs` writes the source-hashed [675-run study](../reports/expedition-1.2/research/tactical-balance.json): six missions, Normal/three new variants plus First Contact Hard, three public-command policies, three seeds and three earned-credit tactics. It produced **479 wins / 196 losses**, 2,423 purchased upgrades and 603 field activations. Every final credit ledger, report spending/income/loss total and finishing-blow bound reconciled.
+`node scripts/research/tactical-1.2.cjs` writes the source-hashed [675-run study](../reports/expedition-1.2/research/tactical-balance.json): six missions, Normal/three new variants plus First Contact Hard, three public-command policies, three seeds and three earned-credit tactics. It produced **479 wins / 196 losses**, 2,424 purchased upgrades and 603 field activations. Every final credit ledger, report spending/income/loss total and finishing-blow bound reconciled.
 
 Piercing and plasma/mixed policies demonstrate a viable route in every tested mission/variant; no tested variant is impossible. A one-time cheap formation generally loses; Broken Ground is an existing exception (two of three baseline seeds), and paid upgrades can rescue some cheap formations. No numerical balance retuning was justified by these diagnostics. No-growers does not change these particular policies because they intentionally buy no plants. They do not exercise boss contact: strong sustained fire kills bosses before reaching defenders. Controlled integration tests and the separate natural-contact browser encounter cover that ability instead. These are reproducible policy diagnostics, not estimates of player difficulty, upgrade preference or enjoyment.
 

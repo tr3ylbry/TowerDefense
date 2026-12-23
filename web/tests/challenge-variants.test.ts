@@ -1,9 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { DIFFICULTY_DETAILS, blitzWaves } from "../src/game/challenges";
 import { MISSIONS } from "../src/game/missions";
+import { CompletionRecorder, emptyProgress, isUnlocked } from "../src/campaign/progress";
+import { playCampaign } from "./helpers/campaign-policy";
 import { Simulation } from "../src/game/simulation";
 
 describe("opt-in campaign challenges", () => {
+  it.each(["no-growth", "lean-start", "blitz"] as const)(
+    "keeps a real %s win out of new and existing Normal records", (difficulty) => {
+      const { game, state } = playCampaign("first-contact", 3352019, "economy", "automatic", difficulty);
+      expect(game.difficulty).toBe(difficulty);
+      expect(state.phase).toBe("won");
+      expect(game.startingCredits).toBe(difficulty === "lean-start" ? 180 : 230);
+      if (difficulty === "no-growth") expect(state.economy.growth).toBe(0);
+      else expect(state.economy.growth).toBeGreaterThan(0);
+
+      const fresh = emptyProgress();
+      expect(new CompletionRecorder().observe(game, fresh)).toBeNull();
+      expect(isUnlocked(fresh, "canyon-escalation")).toBe(false);
+      const existing = emptyProgress();
+      existing.best["first-contact"] = { stars: 1, shields: 1, duration: 120, kills: 30 };
+      const before = structuredClone(existing);
+      expect(new CompletionRecorder().observe(game, existing)).toBeNull();
+      expect(existing).toEqual(before);
+    },
+  );
+
   it("keeps Normal mode unchanged and preserves challenge choice through restarts", () => {
     const game = new Simulation();
     expect(game.difficulty).toBe("normal");
