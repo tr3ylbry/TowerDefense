@@ -6,7 +6,7 @@ import type { MissionId } from "../game/missions";
 import { EXPEDITION_ENVIRONMENTS } from "../game/art";
 import { campaignSummary, isUnlocked } from "./progress";
 import type { Progress } from "./progress";
-import { HARD_DESCRIPTION } from "../game/challenges";
+import { DIFFICULTY_DETAILS } from "../game/challenges";
 import type { Difficulty } from "../game/challenges";
 
 // Trusted authored content only. Saved values are assigned through textContent below.
@@ -38,8 +38,8 @@ export const campaignMarkup = `
   <section id="campaign-briefing" class="campaign-briefing" aria-labelledby="briefing-title" hidden>
     <p id="briefing-number" class="eyebrow"></p><h3 id="briefing-title" tabindex="-1"></h3>
     <p id="briefing-copy"></p><p id="briefing-tactics"></p>
-    <div id="difficulty-choice" class="difficulty-choice" hidden><label for="difficulty">Difficulty</label><select id="difficulty" aria-describedby="difficulty-description"><option value="normal">Normal</option><option value="hard">Hard challenge · prototype</option></select><p id="difficulty-description"></p></div>
-    <p class="campaign-rule">Four waves · 230 starting credits · 3 shields · all nine defenders. No permanent upgrades.</p>
+    <div id="difficulty-choice" class="difficulty-choice"><label for="difficulty">Difficulty / Optional Challenges</label><select id="difficulty" aria-describedby="difficulty-description"><option value="normal">Normal · saved progress</option><option value="hard">Hard challenge · First Contact only</option><option value="no-growth">No-growers · no income units</option><option value="lean-start">Lean launch · 180 credits</option><option value="blitz">Blitz · tighter wave spacing</option></select><p id="difficulty-description"></p></div>
+    <p id="campaign-resources" class="campaign-rule">Four waves · 230 starting credits · 3 shields · all nine defenders.</p>
     <p id="briefing-warning"></p>
     <div class="dialog-actions"><button id="campaign-back" class="secondary-button">Back to missions</button><button id="campaign-launch" class="primary-button"><span id="campaign-launch-label">Prepare mission</span> ${actionArrow}</button></div>
   </section>
@@ -123,22 +123,24 @@ export class CampaignBoard {
     this.get("briefing-title").textContent = mission.title;
     this.get("briefing-copy").textContent = mission.briefing;
     this.get("briefing-tactics").textContent = mission.tactics;
-    this.get("difficulty-choice").hidden = id !== "first-contact";
+    this.get("difficulty-choice").hidden = false;
+    const hardOption = this.get<HTMLSelectElement>("difficulty").querySelector<HTMLOptionElement>('option[value="hard"]')!;
+    hardOption.hidden = id !== "first-contact";
+    hardOption.disabled = id !== "first-contact";
     this.get<HTMLSelectElement>("difficulty").value = "normal";
     this.describeDifficulty();
     this.get("briefing-title").focus();
   }
   get difficulty(): Difficulty {
-    return this.selected === "first-contact" &&
-      this.get<HTMLSelectElement>("difficulty").value === "hard"
-      ? "hard"
-      : "normal";
+    const selected = this.get<HTMLSelectElement>("difficulty").value as Difficulty;
+    if (selected === "hard" && this.selected !== "first-contact") return "normal";
+    return Object.hasOwn(DIFFICULTY_DETAILS, selected) ? selected : "normal";
   }
   private describeDifficulty(): void {
-    this.get("difficulty-description").textContent =
-      this.difficulty === "hard"
-        ? HARD_DESCRIPTION
-        : "The established campaign. Shield-based stars and unlocks are saved. The optional Hard prototype changes First Contact only.";
+    this.get("difficulty-description").textContent = DIFFICULTY_DETAILS[this.difficulty];
+    const credits = this.difficulty === "lean-start" ? 180 : 230;
+    this.get("campaign-resources").textContent =
+      `Four waves · ${credits} starting credits · 3 shields · ${this.difficulty === "no-growth" ? "seven deployable defenders (no income plants)" : "all nine defenders"}. No permanent upgrades.`;
   }
   overview(): void {
     this.get("campaign-sectors").hidden = false;
