@@ -243,6 +243,10 @@ function announce(message: string): void {
   announcement.textContent = message;
 }
 function select(kind: TowerKind | "salvage" | null, revealCard = false): void {
+  if (simulation.difficulty === "no-growth" && (kind === "bush" || kind === "tree")) {
+    announce("No-growers challenge: income plants cannot be deployed. Choose an armed defender.");
+    return;
+  }
   selected = kind;
   document
     .querySelectorAll<HTMLButtonElement>("[data-tower]")
@@ -376,6 +380,7 @@ for (let row = 0; row < ROWS; row++) {
       if (selected !== "salvage" && installed && upgradesFor(installed.kind).length) {
         upgradeTarget = { row, col };
         renderSelection(simulation.snapshot());
+        get("upgrade-options").scrollIntoView({ block: "nearest", inline: "nearest" });
         announce(`${TOWERS[installed.kind].name} selected for specialization. Choose a path below the crew details.`);
         return;
       }
@@ -634,13 +639,16 @@ function render(state: Snapshot): void {
     pause.setAttribute("aria-label", pauseLabel);
   }
   document
-    .querySelectorAll<HTMLElement>("[data-tower]")
-    .forEach((card) =>
-      card.classList.toggle(
-        "unaffordable",
-        state.credits < TOWERS[card.dataset.tower as TowerKind].cost,
-      ),
-    );
+    .querySelectorAll<HTMLButtonElement>("[data-tower]")
+    .forEach((card) => {
+      const kind = card.dataset.tower as TowerKind;
+      const restricted = simulation.difficulty === "no-growth" &&
+        (kind === "bush" || kind === "tree");
+      card.classList.toggle("unaffordable", state.credits < TOWERS[kind].cost);
+      card.classList.toggle("challenge-disabled", restricted);
+      card.disabled = restricted;
+      card.title = restricted ? "No-growers challenge: income units are unavailable." : "";
+    });
   cells.forEach((cell, i) => {
     const tower = state.towers.find(
       (tower) => tower.row === Math.floor(i / COLS) && tower.col === i % COLS,
