@@ -19,6 +19,7 @@ import { EARLY_WAVE_LEAD, earlyWaveReward, spawnWarnings } from "./waves";
 import type { SpawnWarning } from "./waves";
 import { canAimForward, HIT_RADIUS, MUZZLE_OFFSET } from "./combat";
 import { upgradeFor } from "./upgrades";
+import { gargantuaSlamCharging, shelteredByManhunter } from "./alien-abilities";
 import type { UpgradeId } from "./upgrades";
 
 export type Phase = "ready" | "playing" | "paused" | "won" | "lost";
@@ -614,19 +615,19 @@ export class Simulation {
 
   /** Bridge ManHunters shelter nearby allies from 25% of incoming damage. */
   isShielded(enemy: Enemy): boolean {
-    return this.mission === "bridge-under-siege" && enemy.kind !== "manhunter" &&
-      this.enemies.some((ally) =>
-        ally.id !== enemy.id && ally.kind === "manhunter" && ally.health > 0 &&
-        ally.row === enemy.row && Math.abs(ally.x - enemy.x) <= 0.9
-      );
+    return this.mission === "bridge-under-siege" &&
+      shelteredByManhunter(this.enemies, enemy);
   }
   /** Show the final mission's third-contact warning before its shockwave. */
   bossCharging(enemyId: number): boolean {
     if (this.mission !== "heart-of-the-swarm") return false;
     const enemy = this.enemies.find((item) => item.id === enemyId);
-    return Boolean(enemy?.kind === "gargantua" && enemy.attacking &&
-      enemy.cooldown > 0 && enemy.cooldown <= 0.35 &&
-      (this.bossStrikes.get(enemyId) ?? 0) % 3 === 2);
+    return Boolean(enemy?.kind === "gargantua" &&
+      gargantuaSlamCharging(
+        this.bossStrikes.get(enemyId) ?? 0,
+        enemy.cooldown,
+        enemy.attacking,
+      ));
   }
 
   /** Preserve combat health results; account for only actual damage, not overkill. */
