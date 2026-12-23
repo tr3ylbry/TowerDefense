@@ -247,6 +247,7 @@ function select(kind: TowerKind | "salvage" | null, revealCard = false): void {
     announce("No-growers challenge: income plants cannot be deployed. Choose an armed defender.");
     return;
   }
+  upgradeTarget = null;
   selected = kind;
   document
     .querySelectorAll<HTMLButtonElement>("[data-tower]")
