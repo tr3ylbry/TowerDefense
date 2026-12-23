@@ -26,6 +26,7 @@ const field=mountBattlefield({parent:document.querySelector('#field'),simulation
 window.tacticalLab={
  step:seconds=>advance(seconds),
  upgrade:()=>sim.upgrade(2,1,'suppressor'),
+ hit:armored=>engine.scene.getScene('Battlefield').effect({type:'hit',row:2,x:armored?6:4,armored,resisted:true},sim.snapshot()),
  pause:()=>sim.pause(),resume:()=>sim.resume(),reduce:value=>reduced=value,
  async art(value){sim.pause();await field.prepare('canyon',value);style=value;sim.resume();},
  restart(){sim.restart();sim.start();sim.place('astro',2,0);sim.place('tars',2,1);},
@@ -34,6 +35,7 @@ window.tacticalLab={
   const scene=engine.scene.getScene('Battlefield');
   const sprites=scene.children.list;
   return {elapsed:sim.snapshot().elapsed,textures:engine.textures.getTextureKeys().filter(k=>k.includes('-rig-')).sort(),
+   resistanceLabels:sprites.filter(s=>['PLATED','SHELTERED'].includes(s.text)).map(s=>s.text),
    original:sprites.filter(s=>s.texture?.key==='tars-fire').map(s=>({key:s.texture.key,timeScale:s.anims.timeScale,duration:s.anims.currentAnim?.duration})),
    bodies:sprites.filter(s=>s.texture?.key.endsWith('-rig-body')).map(s=>({key:s.texture.key,x:s.x,y:s.y,width:s.displayWidth,height:s.displayHeight,originY:s.originY})),
    arms:sprites.filter(s=>s.texture?.key.endsWith('-rig-weapon')).map(s=>({key:s.texture.key,x:s.x,y:s.y,width:s.displayWidth,height:s.displayHeight,angle:s.angle})),

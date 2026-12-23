@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 interface RenderState {
   elapsed: number; textures: string[];
   original: {key: string; timeScale: number; duration: number}[];
+  resistanceLabels: string[];
   bodies: {key: string; x: number; y: number; width: number; height: number; originY: number}[];
   arms: {key: string; x: number; y: number; width: number; height: number; angle: number}[];
   rigs: Record<string, {sourceWidth: number; sourceHeight: number; jointX: number; jointY: number; partBounds: number[]}>;
@@ -14,6 +15,7 @@ declare global {
       reduce(value: boolean): void; art(value: string): Promise<void>;
       restart(): void; destroy(): void; inspect(): RenderState;
       upgrade(): {ok: boolean; message: string};
+      hit(armored: boolean): void;
     };
   }
 }
@@ -68,6 +70,10 @@ test("defender articulation render fixture preserves joints through fire, pause,
     const fire = window.tacticalLab.inspect().original[0];
     return fire ? fire.duration / fire.timeScale : Number.POSITIVE_INFINITY;
   })).toBeLessThanOrEqual(0.58 * 1000);
+  // Exercise the renderer with the resisted/unarmored event produced by the
+  // integrated Bridge contact test, and retain the historical armor label.
+  await page.evaluate(() => { window.tacticalLab.pause(); window.tacticalLab.hit(false); window.tacticalLab.hit(true); });
+  await expect.poll(() => page.evaluate(() => window.tacticalLab.inspect().resistanceLabels.sort())).toEqual(["PLATED", "SHELTERED"]);
   expect(errors).toEqual([]);
   await page.evaluate(() => window.tacticalLab.destroy());
   await expect(page.locator("canvas")).toHaveCount(0);

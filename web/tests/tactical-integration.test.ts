@@ -102,6 +102,9 @@ describe("integrated tactical contacts", () => {
       expect(target.health).toBe(mission === "bridge-under-siege" ? 170 : 160);
       expect(game.tacticalReport().find((s) => s.kind === "astro")?.effectiveDamage)
         .toBe(mission === "bridge-under-siege" ? 30 : 40);
+      expect(game.drainEvents().find((e) => e.type === "hit")).toMatchObject({
+        armored: false, resisted: mission === "bridge-under-siege",
+      });
     }
   });
 

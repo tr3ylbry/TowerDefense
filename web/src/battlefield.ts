@@ -1051,7 +1051,7 @@ export function mountBattlefield(options: Options): Battlefield {
           sprite.play(key); // Each real release restarts a short attack, including rapid-fire units.
       }
       if (options.reducedMotion() || this.effects.length > 96) return;
-      if (event.type === "hit" && (event.armored || (event.radius ?? 0) > 0)) {
+      if (event.type === "hit" && (event.resisted || event.armored || (event.radius ?? 0) > 0)) {
         const ring = this.add
           .ellipse(
             x,
@@ -1079,7 +1079,7 @@ export function mountBattlefield(options: Options): Battlefield {
         });
         if (event.resisted) {
           const plate = this.add
-            .text(x, y - 38, "PLATED", {
+            .text(x, y - 38, event.armored ? "PLATED" : "SHELTERED", {
               fontFamily: "monospace",
               fontSize: "12px",
               color: "#c5dfed",
