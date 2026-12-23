@@ -5,3 +5,5 @@ scripts/__pycache__/
 dist-release/
 release-artifacts/
 .release-verification/
+
+/browser.json

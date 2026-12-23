@@ -9,7 +9,7 @@ test.use({
       : "off",
 });
 
-test("both anatomy pilots animate, pause and reduce motion on all environments", async ({
+test("both anatomy pilots animate, pause and reduce motion on all environments", { tag: "@dev-only" }, async ({
   page,
 }, info) => {
   await page.goto("/tests/fixtures/aliens-animation-lab.html");
@@ -49,7 +49,7 @@ test("both anatomy pilots animate, pause and reduce motion on all environments",
   });
 });
 
-test("illustrated roster survives actual spawned combat, pause, art comparison, speed, reduced motion and restarts", async ({
+test("illustrated roster survives actual spawned combat, pause, art comparison, speed, reduced motion and restarts", { tag: ["@dev-only", "@combat"] }, async ({
   page,
 }, info) => {
   test.setTimeout(180000);
@@ -140,7 +140,7 @@ test("illustrated roster survives actual spawned combat, pause, art comparison, 
   await info.attach("lane-4-health.json", { body: JSON.stringify(healthHistory), contentType: "application/json" });
   expect(observedHeavyStrike, `Public barrier health records a 100-point strike: ${JSON.stringify(healthHistory)}`).toBe(true);
   await expect(page.locator("#speed")).toHaveText("1×");
-  await page.waitForTimeout(1500);
+
   await page.screenshot({
     path: info.outputPath("real-both-combat.png"),
     fullPage: true,
@@ -154,7 +154,7 @@ test("illustrated roster survives actual spawned combat, pause, art comparison, 
   for (let cycle = 0; cycle < 2; cycle++) {
     await page.locator("#art-toggle").click();
     await expect(page.locator("html")).toHaveClass(/original-art/);
-    await page.waitForTimeout(250);
+    await expect(page.locator("#asset-dialog")).not.toBeVisible();
     await page.locator("#art-toggle").click();
     await expect(page.locator("html")).not.toHaveClass(/original-art/);
     expect(
@@ -188,7 +188,7 @@ test("illustrated roster survives actual spawned combat, pause, art comparison, 
   expect(errors).toEqual([]);
 });
 
-test("failed Gargantua atlas blocks readiness, retries cleanly and keeps other environments deferred", async ({
+test("failed Gargantua atlas blocks readiness, retries cleanly and keeps other environments deferred", { tag: "@regression" }, async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -214,7 +214,7 @@ test("failed Gargantua atlas blocks readiness, retries cleanly and keeps other e
   await expect(page.locator("canvas")).toHaveCount(1);
 });
 
-test("phone actions use centered vector icons and landscape overview shows every lane", async ({
+test("phone actions use centered vector icons and landscape overview shows every lane", { tag: "@regression" }, async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });

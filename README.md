@@ -16,6 +16,8 @@ npm run dev
 
 Open the local URL printed by Vite. See the [browser guide](web/README.md) for controls, verification and build instructions.
 
+For quick feedback from `web/`, run `npm test`. See [Testing and CI](web/docs/TESTING_AND_CI.md) for browser setup, regression checks and complete release verification.
+
 ### Project status
 
 This is the [canonical game repository](web/docs/REPOSITORY_CONSOLIDATION.md). Develop, test and package the game here. Treydmark Labs presents approved builds and case studies.

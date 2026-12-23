@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("single keys require battlefield focus; resume works on its own button", async ({ page }) => {
+test("single keys require battlefield focus; resume works on its own button", { tag: "@regression" }, async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".labs-return")).toHaveCount(0);
   await page.locator("#start").click();
@@ -24,7 +24,7 @@ test("single keys require battlefield focus; resume works on its own button", as
   await expect(cell).toBeFocused();
 });
 
-test("roster paging reveals all crew without changing selection", async ({ page }, info) => {
+test("roster paging reveals all crew without changing selection", { tag: "@regression" }, async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator("#start").click();
@@ -44,7 +44,7 @@ test("roster paging reveals all crew without changing selection", async ({ page 
 });
 
 for (const [key, upgrade, name] of [["1", "rapid", "Rapid Cadence"], ["7", "rail", "Heavy Rail"]]) {
-  test(`paging preserves ${name} choices and leaves shortcuts with the field`, async ({ page }) => {
+  test(`paging preserves ${name} choices and leaves shortcuts with the field`, { tag: "@smoke" }, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await page.locator("#start").click();
@@ -68,7 +68,7 @@ for (const [key, upgrade, name] of [["1", "rapid", "Rapid Cadence"], ["7", "rail
   });
 }
 
-test("only configured Labs visits offer a return link outside active play", async ({ page }) => {
+test("only configured Labs visits offer a return link outside active play", { tag: "@regression" }, async ({ page }) => {
   await page.goto("/?from=labs&returnUrl=https://example.org");
   const link = page.locator(".labs-return");
   await expect(page.locator("#start")).toBeEnabled();

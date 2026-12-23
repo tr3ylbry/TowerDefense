@@ -38,7 +38,7 @@ async function fixture(page: Page, ids: readonly MissionId[]) {
   }, saved(ids));
 }
 
-test("campaign board exposes six missions, lock reasons, briefings and keyboard navigation", async ({
+test("campaign board exposes six missions, lock reasons, briefings and keyboard navigation", { tag: "@smoke" }, async ({
   page,
 }) => {
   await page.goto("/");
@@ -71,7 +71,7 @@ test("campaign board exposes six missions, lock reasons, briefings and keyboard 
   await expect(page.locator("#status")).toHaveText("Mission paused");
 });
 
-test("public-control expedition completes all six missions, persists stars, replays and preserves a lost replay", async ({
+test("public-control expedition completes all six missions, persists stars, replays and preserves a lost replay", { tag: "@journey" }, async ({
   page,
 }, info) => {
   test.setTimeout(1_200_000);
@@ -263,7 +263,7 @@ test("public-control expedition completes all six missions, persists stars, repl
   expect(errors).toEqual([]);
 });
 
-test("active campaign navigation is explicit and backgrounded dialogs never auto-resume", async ({
+test("active campaign navigation is explicit and backgrounded dialogs never auto-resume", { tag: "@regression" }, async ({
   page,
 }) => {
   await fixture(page, ["first-contact"]);
@@ -391,7 +391,7 @@ test("blocked storage warns without interrupting campaign deployment", async ({
   );
 });
 
-test("partial corruption recovers valid stars and preserves the damaged original", async ({
+test("partial corruption recovers valid stars and preserves the damaged original", { tag: "@regression" }, async ({
   page,
 }) => {
   const raw = JSON.stringify({
@@ -465,7 +465,7 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 844, height: 390 },
 ])
-  test(`campaign phone ${viewport.width}x${viewport.height} supports cards, enlarged content, briefing and reset`, async ({
+  test(`campaign phone ${viewport.width}x${viewport.height} supports cards, enlarged content, briefing and reset`, { tag: "@regression" }, async ({
     page,
   }, info) => {
     await page.setViewportSize(viewport);

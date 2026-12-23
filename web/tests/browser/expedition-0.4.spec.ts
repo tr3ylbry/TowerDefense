@@ -58,9 +58,11 @@ async function expectCrewLayout(page: Page) {
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-test("late legal deployment explains passed direct fire, supports rescue, and clears on restart", async ({
+test("late legal deployment explains passed direct fire, supports rescue, and clears on restart", { tag: "@regression" }, async ({
   page,
 }) => {
+  // Allow the 30s credit wait in addition to the normal UI interaction budget.
+  test.setTimeout(75_000);
   await page.goto("/");
   await page.locator("#start").click();
   // Earn the setup credits with the public 2× control, then test at normal speed.
@@ -195,7 +197,7 @@ test("Nest advertises paired relays before an optional early call", async ({
   await expect(page.locator("#call-wave")).toBeDisabled();
 });
 
-test("new defender illustrations defer their school sheets and preserve deployments across comparison", async ({
+test("new defender illustrations defer their school sheets and preserve deployments across comparison", { tag: "@dev-only" }, async ({
   page,
 }, info) => {
   const requests: string[] = [];
@@ -242,7 +244,7 @@ test("new defender illustrations defer their school sheets and preserve deployme
   ).toBeAttached();
 });
 
-test("backgrounding during a slow transition requires explicit resume even after returning", async ({
+test("backgrounding during a slow transition requires explicit resume even after returning", { tag: "@dev-only" }, async ({
   page,
 }) => {
   let release!: () => void;

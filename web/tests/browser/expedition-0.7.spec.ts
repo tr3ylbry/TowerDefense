@@ -5,7 +5,7 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 844, height: 390 },
 ])
-  test(`opening modes stay clear and reachable at ${viewport.width}x${viewport.height}`, async ({
+  test(`opening modes stay clear and reachable at ${viewport.width}x${viewport.height}`, { tag: "@regression" }, async ({
     page,
   }, info) => {
     await page.setViewportSize(viewport);
@@ -46,7 +46,7 @@ for (const viewport of [
     await expect(page.locator("#mode-choice")).toBeHidden();
   });
 
-test("replay guidance distinguishes improving shields from an already complete rating", async ({
+test("replay guidance distinguishes improving shields from an already complete rating", { tag: "@regression" }, async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -82,7 +82,7 @@ test("replay guidance distinguishes improving shields from an already complete r
   await expect(page.locator('[data-review="canyon-escalation"]')).toBeFocused();
 });
 
-test("real breaches announce shield loss, results describe replay, and replay clears that description", async ({
+test("real breaches announce shield loss, results describe replay, and replay clears that description", { tag: "@regression" }, async ({
   page,
 }, info) => {
   test.setTimeout(90_000);

@@ -60,7 +60,7 @@ test("ordinary dialogs never resume a mission after backgrounding", async ({
   await expect(page.locator("#status")).toHaveText("Mission paused");
 });
 
-test("slow initial artwork reports file progress and keeps play disabled until ready", async ({
+test("slow initial artwork reports file progress and keeps play disabled until ready", { tag: "@dev-only" }, async ({
   page,
 }) => {
   let release!: () => void;
@@ -81,7 +81,7 @@ test("slow initial artwork reports file progress and keeps play disabled until r
   await expect(page.locator("#start")).toBeEnabled();
 });
 
-test("complete illustrated roster defers school sheets and preserves acid restrictions across all scenery", async ({
+test("complete illustrated roster defers school sheets and preserves acid restrictions across all scenery", { tag: "@dev-only" }, async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -211,7 +211,7 @@ test("phone controls and the complete roster remain reachable under enlarged pag
 });
 
 for (const map of ["canyon", "bridge", "nest"] as const) {
-  test(`all nine illustrated defenders form a winning mixed deployment on ${map}`, async ({
+  test(`all nine illustrated defenders form a winning mixed deployment on ${map}`, { tag: ["@dev-only", "@combat"] }, async ({
     page,
   }, info) => {
     test.setTimeout(150_000);

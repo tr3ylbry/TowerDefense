@@ -77,24 +77,11 @@ You start with 230 credits, or 180 in Lean launch. The outpost supplies 30 every
 
 ## Verify
 
-Run these commands from `web/` after installing dependencies. Full release verification also needs Git history, Python 3 and Pillow. Use a working audio output for browser tests.
+From `web/`, run `npm test` for the simulation, or install Chromium once with `npx playwright install chromium` and use `npm run check:quick` before a commit. The quick check runs the rules, strict TypeScript, production build and short browser checks including deployment, upgrades, campaign access, audio and artwork recovery. Editing and committing do not start tests automatically.
 
-```sh
-npm run check
-npx playwright install chromium firefox webkit
-npm run test:e2e -- --workers=1
-npm run verify:release
-```
+For a single browser file, try `npm run test:e2e -- crew-paging.spec.ts --project=chromium`. For ordinary cross-browser development checks use `npm run test:regression`. Use `npm run verify:release` for Expedition-only verification, or `npm run verify:full` to include all development journeys as well. Complete verification needs Git history, a clean checkout, Python with Pillow, audio output and all three Playwright engines.
 
-| Command | Coverage |
-| --- | --- |
-| `npm run check` | 262 rule tests, strict TypeScript and the full production build |
-| `npm run test:e2e` | 89 full-build scenarios per engine, including Original comparison and animation fixtures |
-| `npm run verify:release` | Repeats `check`, builds the Expedition-only site, audits assets and provenance, checks 36 standalone parity runs, 248 poses and 419 Original frames, then runs 73 production scenarios per engine |
-
-[Browser game CI](../.github/workflows/browser.yml) runs both suites in Chromium, Firefox and WebKit for **486 browser checks**. Each engine and build uses two jobs with one worker each. A newer run cancels an earlier one for the same event and Git ref. Pull requests, branch pushes and manual runs are independent.
-
-To test an existing Expedition-only preview, set `AVA_TEST_URL` to its base URL and run `npm run test:release`. Leave the variable unset for the default local servers. The full suite needs development fixtures. Browser emulation covers layout and interaction. Physical Safari and spoken screen-reader checks remain separate.
+See [Testing and CI](docs/TESTING_AND_CI.md) for local setup, port selection, trace inspection, coverage, and when GitHub runs full campaigns.
 
 ## Structure
 
