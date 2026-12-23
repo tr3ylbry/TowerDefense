@@ -3,7 +3,7 @@ import { isBlocked } from "../../src/game/content";
 
 declare global {
   interface Window {
-    observedBoss: { row: number; warned: boolean; slammed: boolean };
+    observedBoss: { row: number; warned: boolean; slammed: boolean; pauseArmed: boolean; pauseRequested: boolean };
   }
 }
 
@@ -110,7 +110,7 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
       .map((id) => [id, { stars: 3, shields: 3, duration: 100, kills: 33 }])) })));
   await openMission(page, "heart-of-the-swarm");
   await page.evaluate(() => {
-    const observed = { row: 0, warned: false, slammed: false };
+    const observed = { row: 0, warned: false, slammed: false, pauseArmed: false, pauseRequested: false };
     Object.assign(window, { observedBoss: observed });
     for (const id of ["incoming-summary", "announcement"]) {
       const element = document.getElementById(id)!;
@@ -125,7 +125,15 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
           if (change.oldValue) record(change.oldValue);
           for (const node of change.addedNodes) record(node.textContent ?? "");
         }
-        record(element.textContent ?? "");
+        const current = element.textContent ?? "";
+        record(current);
+        // Pause via the real control in the same browser turn as the visible
+        // warning. Remote driver reads can exceed its legitimate 0.8s window.
+        // History still records every announcement, but never triggers a click.
+        if (observed.pauseArmed && !observed.pauseRequested && !observed.slammed && current.includes("Gargantua charging")) {
+          observed.pauseRequested = true;
+          (document.getElementById("pause") as HTMLButtonElement).click();
+        }
       }).observe(element, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
     }
   });
@@ -141,7 +149,8 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
   let pauseVerified = false;
   const stations: { row: number; tile: number }[] = [];
   while (Date.now() < deadline && !(await read()).slammed) {
-    if (await page.locator("#start").isVisible()) break;
+    // #start is also the paused overlay's Resume button, not just a result.
+    if (["Outpost secured", "Signal lost"].includes(await page.locator("#status").innerText())) break;
     const observed = await read();
     if (observed.row && !lured) {
       // Slow the real encounter before input work. A right-edge barrier can be
@@ -160,6 +169,7 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
         await page.getByRole("gridcell", {name:`Lane ${row}, tile ${tile}, empty`, exact:true}).click();
       }
       lured = true;
+      await page.evaluate(() => { window.observedBoss.pauseArmed = true; });
     }
     if (!lured) {
       for (const [kind, cost, rank] of [["astro", 50, 0], ["tars", 100, 1]] as const) {
@@ -171,14 +181,14 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
       }
       if (await page.locator("#call-wave").isEnabled()) await page.keyboard.press("n");
     }
-    if (!pauseVerified && (await read()).warned && !(await read()).slammed) {
-      await page.keyboard.press("p");
+    if (!pauseVerified && (await read()).pauseRequested) {
       await expect(page.locator("#status")).toHaveText("Mission paused");
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(900);
       expect((await read()).slammed).toBe(false);
       pauseVerified = true;
-      await page.keyboard.press("p");
       await page.locator("#phaser").screenshot({path:info.outputPath("natural-boss-warning.png")});
+      await page.keyboard.press("p");
+      await expect(page.locator("#status")).toHaveText("Mission in progress");
     }
     await page.waitForTimeout(100);
   }
