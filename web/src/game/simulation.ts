@@ -18,7 +18,7 @@ import type { Difficulty } from "./challenges";
 import { EARLY_WAVE_LEAD, earlyWaveReward, spawnWarnings } from "./waves";
 import type { SpawnWarning } from "./waves";
 import { canAimForward, HIT_RADIUS, MUZZLE_OFFSET } from "./combat";
-import { upgradeFor, upgradesFor } from "./upgrades";
+import { upgradeFor } from "./upgrades";
 import type { UpgradeId } from "./upgrades";
 
 export type Phase = "ready" | "playing" | "paused" | "won" | "lost";
