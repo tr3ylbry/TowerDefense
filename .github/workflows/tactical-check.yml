@@ -6,6 +6,9 @@ on:
       - 'web/**'
       - '.github/workflows/tactical-check.yml'
   workflow_dispatch:
+concurrency:
+  group: tactical-expansion-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
