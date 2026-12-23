@@ -15,6 +15,10 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+        // Optional native headless rendering on Apple silicon; CI keeps its
+        // standard launch configuration and all viewport/assertion semantics.
+        launchOptions: process.env.AVA_TEST_NATIVE_GPU === "1" && process.platform === "darwin"
+          ? { args: ["--use-angle=metal"] } : undefined,
       },
     },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },

@@ -5,6 +5,12 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[2]
 BASE='4507737204724009d4a9d72c9626993541a27d26'
 sha=lambda b:hashlib.sha256(b).hexdigest()
+blob_sha=lambda b:hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
+approved_path=ROOT/'art-source/expedition-1.2/reviewed-source-blobs.json'
+approved=json.loads(approved_path.read_text()) if approved_path.exists() else {"baseline":BASE,"sources":{}}
+assert approved['baseline']==BASE
+assert set(approved.get('reviewNotes',{}))==set(approved['sources']),"Every approved extension needs a specific review record"
+checked_expansion={}
 unchanged={}
 presentation=json.loads((ROOT/'art-source/release-finalization/presentation-changes.json').read_text())
 assert presentation['baseline']==BASE
@@ -14,6 +20,11 @@ for directory in ['src/game','src/campaign']:
  for p in sorted((ROOT/directory).glob('*.ts')):
   if p.name in {'art.ts','defender-delivery.ts','projectile-art.ts','identity.ts'}:continue
   relative=str(p.relative_to(ROOT))
+  if relative in approved['sources']:
+   data=p.read_bytes()
+   assert blob_sha(data)==approved['sources'][relative],f"Unreviewed gameplay source: {relative}"
+   checked_expansion[relative]={'gitBlobSha1':blob_sha(data),'sha256':sha(data),'reviewed':True,'reviewNotes':approved['reviewNotes'][relative]}
+   continue
   old=subprocess.check_output(['git','show',f'{BASE}:web/{relative}'],cwd=ROOT)
   expected=old.decode()
   for change in presentation['changes'].get(relative,[]):
@@ -23,6 +34,7 @@ for directory in ['src/game','src/campaign']:
   if relative in presentation['changes']:
    reviewed[relative]={'baselineSha256':sha(old),'currentSha256':sha(p.read_bytes()),'onlyExactReviewedPresentationChanges':True}
   else:unchanged[relative]=sha(old)
+assert set(checked_expansion)==set(approved['sources']),"Missing reviewed gameplay source"
 atlases=[]
 for kind in ['scout','grunt','sprinter','manhunter','tank','gargantua']:
  record=json.loads((ROOT/f'art-source/expedition-1.0/{kind}-conversion.json').read_text())
@@ -59,8 +71,8 @@ for asset in json.loads((ROOT/'reports/expedition-1.1/assessment/publication-ass
  p=ROOT/asset['file'];data=p.read_bytes()
  assert data==subprocess.check_output(['git','show',f"{BASE}:web/{asset['file']}"],cwd=ROOT)
  school_assets.append({'file':asset['file'],'sha256':sha(data)})
-result={'historicalRastersPreserved':school_assets,'baseline':BASE,'unchangedRuleCampaignAndPoseSources':unchanged,'reviewedPresentationOnlySources':reviewed,'atlases':atlases,'originalFramesValidated':frames,'originalFilesUnchanged':original_files,'originalFit':'Every alpha>=32 frame remains proportional within86x62 world pixels inside100x74 cells; same runtime registration.','schoolTreeUnchanged':True}
+result={'historicalRastersPreserved':school_assets,'baseline':BASE,'unchangedRuleCampaignAndPoseSources':unchanged,'reviewedPresentationOnlySources':reviewed,'reviewedGameplayExtensionSources':checked_expansion,'atlases':atlases,'originalFramesValidated':frames,'originalFilesUnchanged':original_files,'originalFit':'Every alpha>=32 frame remains proportional within86x62 world pixels inside100x74 cells; same runtime registration.','schoolTreeUnchanged':True}
 OUT=ROOT/os.environ.get('AVA_RELEASE_EVIDENCE','.release-verification')
 OUT.mkdir(parents=True,exist_ok=True)
 (OUT/'preservation.json').write_text(json.dumps(result,indent=2)+'\n')
-print('Rules/campaign/save/pose sources preserved with exact reviewed identity-copy changes;',sum(r['frames'] for r in atlases),'illustrated poses and',frames,'original frames verified')
+print('Unchanged historical sources and reviewed gameplay extensions verified;',len(checked_expansion),'approved extension sources;',sum(r['frames'] for r in atlases),'illustrated poses and',frames,'original frames verified')

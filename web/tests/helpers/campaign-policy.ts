@@ -32,7 +32,10 @@ export function playCampaign(
 ) {
   const game = new Simulation(seed, MISSIONS[id].environment);
   game.chooseMission(id);
-  if (difficulty === "hard") game.chooseDifficulty("hard");
+  if (difficulty !== "normal") {
+    const result = game.chooseDifficulty(difficulty);
+    if (!result.ok) throw new Error(result.message);
+  }
   game.start();
   let idle = 0,
     allCoveredAt: number | null = null;
@@ -83,7 +86,7 @@ export function playCampaign(
     ),
   );
   const slots: { kind: TowerKind; row: number; col: number }[] = [];
-  const income = policy === "economy" || policy === "mixed";
+  const income = difficulty !== "no-growth" && (policy === "economy" || policy === "mixed");
   if (income)
     for (let row = 0; row < 2; row++)
       slots.push({ kind: "bush", row, col: columns[row][1] });

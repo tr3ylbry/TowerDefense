@@ -24,6 +24,8 @@ import type { ArtManifest, ArtStyle, AssetPlan } from "./assets";
 export type { ArtManifest } from "./assets";
 import type { GameEvent, Simulation, Snapshot } from "./game/simulation";
 import { laneThreats } from "./game/threats";
+import { DEFENDER_RIGS, defenderWeaponAngle } from "./game/defender-rig";
+import { upgradeFor } from "./game/upgrades";
 import {
   ALIEN_ANIMATIONS,
   alienPose,
@@ -70,7 +72,9 @@ export function mountBattlefield(options: Options): Battlefield {
   const { simulation, art } = options;
   const initial = assetsFor(art, simulation.snapshot().map, options.artStyle());
   const towerSprites = new Map<number, Phaser.GameObjects.Sprite>();
+  const towerWeaponParts = new Map<number, Phaser.GameObjects.Image>();
   const enemySprites = new Map<number, Phaser.GameObjects.Sprite>();
+  const enemyChargeLabels = new Map<number, Phaser.GameObjects.Text>();
   const bulletSprites = new Map<number, Phaser.GameObjects.Image>();
   const worldX = (x: number) => FIELD.x + x * FIELD.cellWidth;
   const worldY = (row: number) => FIELD.y + (row + 0.5) * FIELD.cellHeight;
@@ -96,6 +100,47 @@ export function mountBattlefield(options: Options): Battlefield {
 
     constructor() {
       super("Battlefield");
+    }
+
+    /** Split painted weapon arms into movable components while preserving source pixels. */
+    private defenderRig(kind: TowerKind, sourceKey: string) {
+      const rig = DEFENDER_RIGS[kind];
+      if (!rig || !this.textures.exists(sourceKey)) return null;
+      const bodyKey = `${sourceKey}-rig-body`;
+      const weaponKey = `${sourceKey}-rig-weapon`;
+      if (!this.textures.exists(bodyKey) || !this.textures.exists(weaponKey)) {
+        const image = this.textures.get(sourceKey).getSourceImage() as CanvasImageSource;
+        const body = document.createElement("canvas");
+        body.width = rig.sourceWidth;
+        body.height = rig.sourceHeight;
+        const bodyCtx = body.getContext("2d");
+        if (!bodyCtx) return null;
+        bodyCtx.drawImage(image, 0, 0, rig.sourceWidth, rig.sourceHeight);
+        const trace = (ctx: CanvasRenderingContext2D) => {
+          ctx.beginPath();
+          rig.polygon.forEach(([x, y], i) => {
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+        };
+        const [left, top, width, height] = rig.partBounds;
+        const weapon = document.createElement("canvas");
+        weapon.width = width;
+        weapon.height = height;
+        const partCtx = weapon.getContext("2d");
+        if (!partCtx) return null;
+        partCtx.translate(-left, -top);
+        trace(partCtx);
+        partCtx.clip();
+        partCtx.drawImage(image, 0, 0, rig.sourceWidth, rig.sourceHeight);
+        bodyCtx.globalCompositeOperation = "destination-out";
+        trace(bodyCtx);
+        bodyCtx.fill();
+        if (!this.textures.exists(bodyKey)) this.textures.addCanvas(bodyKey, body);
+        if (!this.textures.exists(weaponKey)) this.textures.addCanvas(weaponKey, weapon);
+      }
+      return { rig, bodyKey, weaponKey };
     }
 
     private queue(plan: AssetPlan): void {
@@ -455,6 +500,20 @@ export function mountBattlefield(options: Options): Battlefield {
 
     private renderEntities(state: Snapshot, moving: boolean): void {
       this.bars.clear();
+      const fieldTool = simulation.environmentAction();
+      if (fieldTool && fieldTool.activeFor > 0) {
+        if (state.mission === "bridge-under-siege") {
+          // Visible bridge-field barrier; actual movement reduction comes only from Simulation.
+          this.bars.lineStyle(3, 0xa6e9e2, 0.55)
+            .lineBetween(worldX(4.4), worldY(0) - 37, worldX(4.4), worldY(ROWS - 1) + 37);
+        } else if (state.mission === "heart-of-the-swarm") {
+          for (let row = 0; row < ROWS; row++)
+            for (let col = 0; col < COLS; col++)
+              if (isBlocked(state.map, row, col))
+                this.bars.lineStyle(2, 0xb9a5e9, 0.65)
+                  .strokeCircle(worldX(col + 0.5), worldY(row), 18);
+        }
+      }
       for (const threat of laneThreats(state)) {
         if (!threat.passed) continue;
         const x = worldX(threat.enemy.x),
@@ -474,6 +533,8 @@ export function mountBattlefield(options: Options): Battlefield {
         if (!activeTowers.has(id)) {
           sprite.destroy();
           towerSprites.delete(id);
+          towerWeaponParts.get(id)?.destroy();
+          towerWeaponParts.delete(id);
         }
       for (const tower of state.towers) {
         const definition = TOWERS[tower.kind];
@@ -496,10 +557,11 @@ export function mountBattlefield(options: Options): Battlefield {
           towerSprites.set(tower.id, sprite);
         }
         const prototype = Boolean(artwork);
+        const rig = artwork ? this.defenderRig(tower.kind, artwork.key) : null;
         if (sprite.getData("prototype") !== prototype) {
           sprite.setData("prototype", prototype);
           sprite.anims.stop();
-          if (artwork) sprite.setTexture(artwork.key);
+          if (artwork) sprite.setTexture(rig?.bodyKey ?? artwork.key);
           else {
             sprite.play(`${definition.sprite}-idle`);
             sprite.setDisplaySize(84, 84);
@@ -507,6 +569,12 @@ export function mountBattlefield(options: Options): Battlefield {
         }
         sprite.setOrigin(artwork ? 0.5 : original.originX, artwork?.foot ?? original.originY)
           .setY(worldY(tower.row) + (artwork ? 29 : 0));
+        if (artwork && rig && sprite.texture.key !== rig.bodyKey)
+          sprite.setTexture(rig.bodyKey);
+        if (!artwork || !rig) {
+          towerWeaponParts.get(tower.id)?.destroy();
+          towerWeaponParts.delete(tower.id);
+        }
         const recoil = animate
           ? Math.max(0, (sprite.getData("recoilUntil") ?? 0) - visualTime) /
             0.12
@@ -546,11 +614,37 @@ export function mountBattlefield(options: Options): Battlefield {
         } else {
           sprite.setDisplaySize(original.width, original.height);
           const duration = sprite.anims.currentAnim?.duration ?? 0;
+          const firingCycle = tower.upgrade
+            ? upgradeFor(tower.kind, tower.upgrade)?.cooldown ?? definition.cooldown
+            : definition.cooldown;
           sprite.anims.timeScale =
             state.speed *
             (sprite.anims.currentAnim?.key.endsWith("-fire")
-              ? Math.max(1, duration / (definition.cooldown * 800))
+              ? Math.max(1, duration / (firingCycle * 800))
               : 1);
+        }
+        if (artwork && rig) {
+          let arm = towerWeaponParts.get(tower.id);
+          if (!arm) {
+            const [left, top, width, height] = rig.rig.partBounds;
+            arm = this.add.image(0, 0, rig.weaponKey)
+              .setOrigin((rig.rig.jointX - left) / width, (rig.rig.jointY - top) / height)
+              .setDepth(4.5);
+            towerWeaponParts.set(tower.id, arm);
+          }
+          const factorX = sprite.displayWidth / rig.rig.sourceWidth;
+          const factorY = sprite.displayHeight / rig.rig.sourceHeight;
+          arm.setDisplaySize(
+            rig.rig.partBounds[2] * factorX,
+            rig.rig.partBounds[3] * factorY,
+          ).setPosition(
+            sprite.x + (rig.rig.jointX - rig.rig.sourceWidth * 0.5) * factorX,
+            sprite.y + (rig.rig.jointY - rig.rig.sourceHeight * artwork.foot) * factorY,
+          ).setAngle(defenderWeaponAngle(
+            Math.max(0, (sprite.getData("recoilUntil") ?? 0) - visualTime),
+            rig.rig.maxDegrees,
+            !animate,
+          ));
         }
         if (tower.windup > 0) {
           if (artwork && tower.kind === "zeus") {
@@ -601,6 +695,14 @@ export function mountBattlefield(options: Options): Battlefield {
                 .lineBetween(x + 3, y + 4, x + 16, y + 13);
           }
         }
+        if (tower.upgrade) {
+          // A persistent, color-independent chevron marks a paid specialization.
+          const tx = worldX(tower.col + 0.5);
+          const ty = worldY(tower.row) - 39;
+          this.bars.lineStyle(2, 0xb6f2db, 0.9)
+            .lineBetween(tx - 8, ty - 3, tx, ty + 2)
+            .lineBetween(tx, ty + 2, tx + 8, ty - 3);
+        }
         if (danger || damaged) {
           this.bars
             .lineStyle(danger ? 3 : 2, danger ? 0xff9c79 : 0xe4ba8d, 0.95)
@@ -635,6 +737,8 @@ export function mountBattlefield(options: Options): Battlefield {
       for (const [id, sprite] of enemySprites)
         if (!activeEnemies.has(id)) {
           enemySprites.delete(id);
+          enemyChargeLabels.get(id)?.destroy();
+          enemyChargeLabels.delete(id);
           if (
             state.phase !== "ready" &&
             sprite.x > FIELD.x &&
@@ -723,6 +827,28 @@ export function mountBattlefield(options: Options): Battlefield {
             worldY(enemy.row) + (presentation ? 29 : 0) + stride,
           )
           .setAngle(lean + hit * (enemy.id % 2 ? 3 : -3));
+        if (state.mission === "bridge-under-siege" && enemy.kind === "manhunter" &&
+          state.enemies.some((ally) => ally.id !== enemy.id && ally.health > 0 &&
+            ally.kind !== "manhunter" && ally.row === enemy.row &&
+            Math.abs(ally.x - enemy.x) <= 0.9))
+          this.bars.lineStyle(2, 0xa1f0d4, 0.6)
+            .strokeEllipse(sprite.x, worldY(enemy.row) + 3, 90, 52);
+        const charging = enemy.kind === "gargantua" && simulation.bossCharging(enemy.id);
+        let chargeLabel = enemyChargeLabels.get(enemy.id);
+        if (charging) {
+          this.bars.lineStyle(3, 0xffba8c, 0.9)
+            .strokeCircle(sprite.x - 19, worldY(enemy.row) + 4, 26);
+          if (!chargeLabel) {
+            chargeLabel = this.add.text(0, 0, "SLAM CHARGING", {
+              fontFamily: "monospace", fontSize: "12px", color: "#ffe2c5",
+              backgroundColor: "#132c38", padding: { x: 4, y: 3 },
+            }).setOrigin(0.5).setDepth(9);
+            enemyChargeLabels.set(enemy.id, chargeLabel);
+          }
+          chargeLabel.setPosition(Math.min(FIELD.width - 65, Math.max(65, sprite.x)),
+            worldY(enemy.row) - 48);
+        }
+        chargeLabel?.setVisible(charging);
         if (strike > 0)
           this.bars
             .lineStyle(2, 0xf1be8f, 0.85)
@@ -925,7 +1051,7 @@ export function mountBattlefield(options: Options): Battlefield {
           sprite.play(key); // Each real release restarts a short attack, including rapid-fire units.
       }
       if (options.reducedMotion() || this.effects.length > 96) return;
-      if (event.type === "hit" && (event.armored || (event.radius ?? 0) > 0)) {
+      if (event.type === "hit" && (event.resisted || event.armored || (event.radius ?? 0) > 0)) {
         const ring = this.add
           .ellipse(
             x,
@@ -953,7 +1079,7 @@ export function mountBattlefield(options: Options): Battlefield {
         });
         if (event.resisted) {
           const plate = this.add
-            .text(x, y - 38, "PLATED", {
+            .text(x, y - 38, event.sheltered ? "SHELTERED" : "PLATED", {
               fontFamily: "monospace",
               fontSize: "12px",
               color: "#c5dfed",
@@ -969,6 +1095,23 @@ export function mountBattlefield(options: Options): Battlefield {
             onComplete: () => plate.destroy(),
           });
         }
+      }
+      if (event.type === "boss-slam") {
+        const shock = this.add.ellipse(x, y, 96, 68)
+          .setStrokeStyle(3, 0xfbc094).setDepth(9);
+        this.effects.add(shock);
+        this.tweens.add({
+          targets: shock, scaleX: 1.8, scaleY: 1.4, alpha: 0,
+          duration: 240, onComplete: () => shock.destroy(),
+        });
+      }
+      if (event.type === "upgraded") {
+        const cue = this.add.circle(x, y - 6, 11).setStrokeStyle(3, 0xb6f2db).setDepth(9);
+        this.effects.add(cue);
+        this.tweens.add({
+          targets: cue, scale: 2, alpha: 0, duration: 260,
+          onComplete: () => cue.destroy(),
+        });
       }
       if (event.type === "defender-lost") {
         const ring = this.add
@@ -1106,7 +1249,9 @@ export function mountBattlefield(options: Options): Battlefield {
       (game.scene.getScene("Battlefield") as BattleScene).prepare(map, style),
     destroy: () => {
       towerSprites.clear();
+      towerWeaponParts.clear();
       enemySprites.clear();
+      enemyChargeLabels.clear();
       bulletSprites.clear();
       game.destroy(true);
     },

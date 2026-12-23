@@ -1,10 +1,12 @@
 # Astronauts vs Aliens
 
-## Browser modernization
+## Browser edition
 
-The current browser robot is **Augie**. The Expedition-only **RC.2** successor keeps the original project intact; see the [release finalization report and owner checklist](web/docs/RELEASE_FINALIZATION.md). Earlier milestone reports retain their historical names.
+Defend six lanes against waves of aliens in **Expedition 1.2**, the TypeScript and Phaser continuation of our CSC 335 project. Play a standalone map or earn stars across six campaign missions. The [tactical prototype](web/docs/EXPEDITION_1_2.md) adds optional challenges, mission-specific field tools and alien abilities, articulated defenders, upgrades for Astro Joe and Augie, and a combat report.
 
-The playable TypeScript/Phaser edition lives in [`web/`](web/README.md). **Expedition 1.1** reduces initial imagery by 18.4%, improves Mix/audio recovery and continuous music looping, corrects toggle-state styling and compact layouts, and audits the engineering release candidate. The nine defenders, six articulated aliens, six campaign missions, optional First Contact Hard, version-1 saves and three standalone missions are preserved. See the [1.1 report/readiness decisions](web/docs/EXPEDITION_1_1.md), [performance evidence](web/reports/expedition-1.1/performance/README.md), [verification](web/reports/expedition-1.1/verification/README.md) and [publication inventory](web/reports/expedition-1.1/assessment/PUBLICATION_ASSETS.md). Final device/live assistive-technology checks, independent players and retained-art permissions remain outstanding. Original school source/assets, contributor credits and history remain preserved. Hosting is separate.
+### Run locally
+
+Use Node.js 22.12 or newer. GitHub Actions uses Node.js 24.
 
 ```sh
 cd web
@@ -12,11 +14,13 @@ npm ci
 npm run dev
 ```
 
-Run `npm run check` inside `web/` for simulation tests, TypeScript checking, and a production build. See the [browser README](web/README.md) for browser tests and hosting details.
+Open the local URL printed by Vite. See the [browser guide](web/README.md) for controls, verification and build instructions.
 
-Active browser development uses **`modernization`**. The original school version is preserved by the annotated **[`school-project-2019`](https://github.com/tr3ylbry/TowerDefense/tree/school-project-2019)** tag and the **`master`** comparison branch. Original Java source and assets remain intact.
+### Project status
 
-This is Trey Bryant's independent continuation of the team project below. Original author credits are retained. [Asset provenance notes](web/ASSET_CREDITS.md) distinguish the retained school artwork from new browser work.
+- [`modernization`](https://github.com/tr3ylbry/TowerDefense/tree/modernization) is the browser development branch. [Verification notes](web/docs/EXPEDITION_1_2_REPAIR.md) cover the prototype and its regression tests.
+- The [RC.2 baseline](https://github.com/tr3ylbry/TowerDefense/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) remains available separately. Public distribution requires [owner approval and external validation](web/docs/RELEASE_FINALIZATION.md#owner-checklist).
+- Trey Bryant maintains this independent continuation. The [school-project-2019 tag](https://github.com/tr3ylbry/TowerDefense/tree/school-project-2019) and [master branch](https://github.com/tr3ylbry/TowerDefense/tree/master) preserve the original project. [Asset credits](web/ASSET_CREDITS.md) document both editions.
 
 ## Original Java edition
 

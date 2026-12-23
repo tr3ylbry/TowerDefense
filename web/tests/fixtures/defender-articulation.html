@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><title>Production defender renderer review</title>
+<style>body{margin:16px;background:#10212c;color:#e5ede4;font:14px system-ui}#field{width:1080px;max-width:100%;aspect-ratio:1080/660}canvas{max-width:100%}</style>
+<h1>Production renderer · manually stepped simulation fixture</h1>
+<p>Astro Joe and Augie use real seeded targets and public combat commands. The clock is stepped for reproducible inspection; this is not a human playtest.</p>
+<div id="field"></div>
+<script type="module">
+import Phaser from 'phaser';
+import {mountBattlefield} from '/src/battlefield.ts';
+import {Simulation} from '/src/game/simulation.ts';
+import {DEFENDER_RIGS} from '/src/game/defender-rig.ts';
+const sim=new Simulation(3352019);
+let style='expedition',reduced=false,engine;
+// Read-only renderer instrumentation stays in this non-distributed fixture.
+const boot=Phaser.Game.prototype.boot;
+Phaser.Game.prototype.boot=function(...args){engine=this;return boot.apply(this,args);};
+const advance=sim.advance.bind(sim);
+sim.advance=()=>{};
+sim.start();sim.place('astro',2,0);sim.place('tars',2,1);
+const art=await(await fetch('/art/manifest.json')).json();
+const field=mountBattlefield({parent:document.querySelector('#field'),simulation:sim,art,
+ selection:()=>null,reducedMotion:()=>reduced,artStyle:()=>style,cursor:()=>null,
+ onState:()=>{},onEvent:()=>{},onReady:()=>document.body.dataset.ready='true',
+ onProgress:()=>{},onError:()=>document.body.dataset.failed='true'});
+window.tacticalLab={
+ step:seconds=>advance(seconds),
+ upgrade:()=>sim.upgrade(2,1,'suppressor'),
+ hit:(armored,sheltered)=>engine.scene.getScene('Battlefield').effect({type:'hit',row:2,x:armored?(sheltered?8:6):4,armored,sheltered,resisted:true},sim.snapshot()),
+ pause:()=>sim.pause(),resume:()=>sim.resume(),reduce:value=>reduced=value,
+ async art(value){sim.pause();await field.prepare('canyon',value);style=value;sim.resume();},
+ restart(){sim.restart();sim.start();sim.place('astro',2,0);sim.place('tars',2,1);},
+ destroy:()=>field.destroy(),
+ inspect(){
+  const scene=engine.scene.getScene('Battlefield');
+  const sprites=scene.children.list;
+  return {elapsed:sim.snapshot().elapsed,textures:engine.textures.getTextureKeys().filter(k=>k.includes('-rig-')).sort(),
+   resistanceLabels:sprites.flatMap(s=>s.list??[s]).filter(s=>['PLATED','SHELTERED'].includes(s.text)).map(s=>s.text),
+   original:sprites.filter(s=>s.texture?.key==='tars-fire').map(s=>({key:s.texture.key,timeScale:s.anims.timeScale,duration:s.anims.currentAnim?.duration})),
+   bodies:sprites.filter(s=>s.texture?.key.endsWith('-rig-body')).map(s=>({key:s.texture.key,x:s.x,y:s.y,width:s.displayWidth,height:s.displayHeight,originY:s.originY})),
+   arms:sprites.filter(s=>s.texture?.key.endsWith('-rig-weapon')).map(s=>({key:s.texture.key,x:s.x,y:s.y,width:s.displayWidth,height:s.displayHeight,angle:s.angle})),
+   rigs:DEFENDER_RIGS};
+ }
+};
+</script></html>

@@ -1,5 +1,6 @@
 {
-  "identifier": "rc.2",
-  "label": "Expedition-only engineering RC.2",
-  "baseline": "82f311315f1860899f88cedae9005658b5fad8ae"
+  "identifier": "prototype-1.2",
+  "edition": "EXPEDITION 1.2 PROTOTYPE",
+  "label": "Expedition 1.2 tactical prototype — not a public release candidate",
+  "baseline": "d890e976c6c3d74e057c2e8a377aad8ef4f7f586"
 }

@@ -347,7 +347,7 @@ export const MISSIONS = {
     briefing:
       "Paired patrols give way to tight mixed groups. Build a formation that can withstand both clusters and heavy single targets on the same crossing.",
     tactics:
-      "Explosives and plasma hit nearby enemies in a lane. Keep single-target piercing for plated escorts; acid cells stay fixed.",
+      "ManHunters shelter nearby aliens from some damage; prioritize escorts. Activate the bridge field (G) for six seconds of slower crossings. Explosives and plasma hit clusters; acid cells stay fixed.",
     prerequisite: "broken-ground",
     seed: DEFAULT_SEED,
     waves: [
@@ -442,7 +442,7 @@ export const MISSIONS = {
     briefing:
       "The nest rallies its full roster. Early pressure alternates between lanes; the finale sends heavy anchors, plated escorts, then fast reinforcements.",
     tactics:
-      "Build income without leaving lanes open. Mix splash, piercing and sustained fire. An early call brings the whole relay closer, including its reinforcements.",
+      "A Gargantua warns before every third close-range strike, which also hits nearby defenders in adjacent lanes. Spread barriers or interrupt the attacker. Pulse existing Nest acid (G) to damage aliens on blocked tiles. Keep splash and piercing ready.",
     prerequisite: "into-the-nest",
     seed: DEFAULT_SEED,
     waves: [

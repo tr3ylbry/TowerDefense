@@ -12,12 +12,15 @@ import {
 import type { AmmoKind, EnemyKind, MapKind, Spawn, TowerKind } from "./content";
 import { MISSIONS, STANDALONE_MISSIONS } from "./missions";
 import type { MissionId } from "./missions";
-import { HARD_FIRST_CONTACT } from "./challenges";
+import { HARD_FIRST_CONTACT, blitzWaves, DIFFICULTY_LABELS } from "./challenges";
 import type { Difficulty } from "./challenges";
 
 import { EARLY_WAVE_LEAD, earlyWaveReward, spawnWarnings } from "./waves";
 import type { SpawnWarning } from "./waves";
 import { canAimForward, HIT_RADIUS, MUZZLE_OFFSET } from "./combat";
+import { upgradeFor } from "./upgrades";
+import { gargantuaSlamCharging, shelteredByManhunter } from "./alien-abilities";
+import type { UpgradeId } from "./upgrades";
 
 export type Phase = "ready" | "playing" | "paused" | "won" | "lost";
 export interface Tower {
@@ -30,6 +33,7 @@ export interface Tower {
   incomeClock: number;
   windup: number;
   lastHitAt: number;
+  upgrade?: UpgradeId;
 }
 export interface Enemy {
   id: number;
@@ -50,6 +54,7 @@ export interface Projectile {
   x: number;
   previousX: number;
   damage: number;
+  armorPierce?: number;
 }
 export interface NextWave {
   number: number;
@@ -72,6 +77,27 @@ export interface MissionEconomy {
   purchases: number;
   losses: number;
   supplyIn: number;
+}
+/** Authoritative aggregated performance, including removed defenders. */
+export interface DefenderCombatStats {
+  kind: TowerKind;
+  deployed: number;
+  spent: number;
+  lost: number;
+  salvaged: number;
+  effectiveDamage: number;
+  armoredDamage: number;
+  finishingBlows: number;
+  income: number;
+}
+function emptyDefenderStats(): Record<TowerKind, DefenderCombatStats> {
+  const stats = {} as Record<TowerKind, DefenderCombatStats>;
+  for (const kind of Object.keys(TOWERS) as TowerKind[])
+    stats[kind] = {
+      kind, deployed: 0, spent: 0, lost: 0, salvaged: 0,
+      effectiveDamage: 0, armoredDamage: 0, finishingBlows: 0, income: 0,
+    };
+  return stats;
 }
 function emptyEconomy() {
   return {
@@ -108,6 +134,10 @@ export interface Snapshot {
 export type GameEvent = {
   type:
     | "wave-called"
+    | "terrain"
+    | "boss-slam"
+    | "boss-warning"
+    | "upgraded"
     | "defender-hit"
     | "defender-lost"
     | "aim"
@@ -127,9 +157,19 @@ export type GameEvent = {
   entityId?: number;
   armored?: boolean;
   resisted?: boolean;
+  sheltered?: boolean;
   radius?: number;
   enemyKind?: EnemyKind;
 };
+export interface EnvironmentAction {
+  label: string;
+  description: string;
+  cost: number;
+  cooldown: number;
+  activeFor: number;
+  available: boolean;
+  reason: string;
+}
 export interface ActionResult {
   ok: boolean;
   message: string;
@@ -158,6 +198,13 @@ export class Simulation {
   private nextId = 1;
   private bankClock = 0;
   private economy = emptyEconomy();
+  private defenderStats = emptyDefenderStats();
+  private lastDamager = new Map<number, TowerKind>();
+  private terrainReadyTick = 0;
+  private terrainEndTick = 0;
+  private specialSpending = { upgrades: 0, terrain: 0 };
+  private bossStrikes = new Map<number, number>();
+  private bossWarnings = new Set<number>();
   private wave = 0;
   private events: GameEvent[] = [];
 
@@ -206,6 +253,19 @@ export class Simulation {
     };
   }
 
+  /** Caller receives copies, never mutable simulation internals. */
+  extraSpending(): { upgrades: number; terrain: number } {
+    return { ...this.specialSpending };
+  }
+  get startingCredits(): number {
+    return this.selectedDifficulty === "lean-start" ? 180 : 230;
+  }
+  tacticalReport(): DefenderCombatStats[] {
+    return (Object.keys(TOWERS) as TowerKind[]).map((kind) => ({
+      ...this.defenderStats[kind],
+    }));
+  }
+
   start(): void {
     if (this.phase === "ready") this.phase = "playing";
   }
@@ -215,14 +275,14 @@ export class Simulation {
   get difficulty(): Difficulty {
     return this.selectedDifficulty;
   }
-  get waves() {
-    return this.selectedDifficulty === "hard"
-      ? HARD_FIRST_CONTACT
-      : MISSIONS[this.mission].waves;
+  get waves(): readonly import("./content").Wave[] {
+    if (this.selectedDifficulty === "hard") return HARD_FIRST_CONTACT;
+    const baseline = MISSIONS[this.mission].waves;
+    return this.selectedDifficulty === "blitz" ? blitzWaves(baseline) : baseline;
   }
   chooseDifficulty(difficulty: Difficulty): ActionResult {
     if (
-      (difficulty !== "normal" && difficulty !== "hard") ||
+      !Object.hasOwn(DIFFICULTY_LABELS, difficulty) ||
       this.phase !== "ready" ||
       (difficulty === "hard" && this.mission !== "first-contact")
     )
@@ -235,7 +295,7 @@ export class Simulation {
     this.restart();
     return {
       ok: true,
-      message: `${difficulty === "hard" ? "Hard challenge" : "Normal"} prepared.`,
+      message: `${DIFFICULTY_LABELS[difficulty]} prepared.`,
     };
   }
   pause(): void {
@@ -285,7 +345,7 @@ export class Simulation {
     this.phase = "ready";
     this.ticks = 0;
     this.accumulator = 0;
-    this.credits = 230;
+    this.credits = this.startingCredits;
     this.integrity = 3;
     this.kills = 0;
     this.speed = 1;
@@ -302,8 +362,69 @@ export class Simulation {
     this.spawnIndex = 0;
     this.bankClock = 0;
     this.economy = emptyEconomy();
+    this.defenderStats = emptyDefenderStats();
+    this.lastDamager.clear();
+    this.terrainReadyTick = 0;
+    this.terrainEndTick = 0;
+    this.specialSpending = { upgrades: 0, terrain: 0 };
+    this.bossStrikes.clear();
+    this.bossWarnings.clear();
     this.wave = 0;
     this.events = [];
+  }
+
+  /** Optional authored field tools: no changes to the original standalone terrain. */
+  environmentAction(): EnvironmentAction | null {
+    const bridge = this.mission === "bridge-under-siege";
+    const nest = this.mission === "heart-of-the-swarm";
+    if (!bridge && !nest) return null;
+    const cost = bridge ? 55 : 45;
+    const label = bridge ? "Engage bridge field" : "Pulse nest acid";
+    const description = bridge
+      ? "Slow moving aliens by 45% for 6 game seconds. 55 credits, 23s cooldown."
+      : "Deal 65 damage to aliens currently crossing acid tiles. 45 credits, 20s cooldown.";
+    const cooldown = Math.max(0, this.terrainReadyTick - this.ticks) * STEP;
+    const reason = this.phase !== "playing"
+      ? "Begin or resume the mission."
+      : cooldown > 0
+        ? `Recharging: ${Math.ceil(cooldown)}s.`
+        : this.credits < cost
+          ? `Need ${cost - this.credits} more credits.`
+          : "Available. Activating spends credits immediately.";
+    return {
+      label, description, cost,
+      cooldown,
+      activeFor: Math.max(0, this.terrainEndTick - this.ticks) * STEP,
+      available: this.phase === "playing" && cooldown === 0 && this.credits >= cost,
+      reason,
+    };
+  }
+  activateEnvironment(): ActionResult {
+    const action = this.environmentAction();
+    if (!action || !action.available)
+      return { ok: false, message: action?.reason ?? "No field mechanism at this destination." };
+    this.credits -= action.cost;
+    // Count field-tool purchases in the existing spending ledger so credits reconcile.
+    this.economy.spent += action.cost;
+    this.specialSpending.terrain += action.cost;
+    if (this.mission === "bridge-under-siege") {
+      this.terrainReadyTick = this.ticks + Math.round(23 / STEP);
+      this.terrainEndTick = this.ticks + Math.round(6 / STEP);
+    } else {
+      this.terrainReadyTick = this.ticks + Math.round(20 / STEP);
+      this.terrainEndTick = this.ticks + Math.round(1.2 / STEP);
+      for (const enemy of this.enemies) {
+        const col = Math.floor(enemy.x);
+        if (enemy.health <= 0 || !isBlocked(this.map, enemy.row, col)) continue;
+        enemy.health -= 65;
+        this.lastDamager.delete(enemy.id);
+        this.events.push({
+          type: "terrain", row: enemy.row, x: enemy.x, amount: 65, entityId: enemy.id,
+        });
+      }
+    }
+    this.events.push({ type: "terrain", row: 0, x: 0, amount: action.cost });
+    return { ok: true, message: `${action.label} activated for ${action.cost} credits.` };
   }
 
   /** A command changes the same schedule consumed by spawning and warnings. */
@@ -387,6 +508,8 @@ export class Simulation {
       };
     if (!Object.hasOwn(TOWERS, kind))
       return { ok: false, message: "Choose a crew member." };
+    if (this.selectedDifficulty === "no-growth" && (kind === "bush" || kind === "tree"))
+      return { ok: false, message: "No-growers challenge: income units are unavailable." };
     if (this.towers.some((tower) => tower.row === row && tower.col === col))
       return { ok: false, message: "That tile is already occupied." };
     const definition = TOWERS[kind];
@@ -398,6 +521,8 @@ export class Simulation {
     this.credits -= definition.cost;
     this.economy.spent += definition.cost;
     this.economy.purchases++;
+    this.defenderStats[kind].deployed++;
+    this.defenderStats[kind].spent += definition.cost;
     this.towers.push({
       id: this.nextId++,
       kind,
@@ -416,6 +541,28 @@ export class Simulation {
     };
   }
 
+  /** Choose one tactical branch per deployed Astro Joe or Augie. No second purchase. */
+  upgrade(row: number, col: number, choice: UpgradeId): ActionResult {
+    if (this.phase !== "playing")
+      return { ok: false, message: "Resume the mission to upgrade." };
+    if (!this.validCell(row, col))
+      return { ok: false, message: "Choose a deployed defender." };
+    const tower = this.towers.find((item) => item.row === row && item.col === col);
+    if (!tower) return { ok: false, message: "No defender is deployed there." };
+    const definition = upgradeFor(tower.kind, choice);
+    if (!definition) return { ok: false, message: "That upgrade is not available to this defender." };
+    if (tower.upgrade) return { ok: false, message: "This defender already has a specialization." };
+    if (this.credits < definition.cost)
+      return { ok: false, message: `Need ${definition.cost - this.credits} more credits for ${definition.name}.` };
+    this.credits -= definition.cost;
+    this.economy.spent += definition.cost;
+    this.specialSpending.upgrades += definition.cost;
+    this.defenderStats[tower.kind].spent += definition.cost;
+    tower.upgrade = definition.id;
+    this.events.push({ type: "upgraded", row, x: col + 0.5, entityId: tower.id, kind: tower.kind });
+    return { ok: true, message: `${TOWERS[tower.kind].name} specialized: ${definition.name} for ${definition.cost} credits.` };
+  }
+
   remove(row: number, col: number): ActionResult {
     if (this.phase !== "playing")
       return { ok: false, message: "Resume the mission to salvage." };
@@ -427,6 +574,7 @@ export class Simulation {
     if (index < 0)
       return { ok: false, message: "Choose a deployed defender to salvage." };
     const [tower] = this.towers.splice(index, 1);
+    this.defenderStats[tower.kind].salvaged++;
     const refund = Math.floor(TOWERS[tower.kind].cost * 0.4);
     this.credits += refund;
     this.economy.salvage += refund;
@@ -470,6 +618,41 @@ export class Simulation {
     );
   }
 
+  /** Bridge ManHunters shelter nearby allies from 25% of incoming damage. */
+  isShielded(enemy: Enemy): boolean {
+    return this.mission === "bridge-under-siege" &&
+      shelteredByManhunter(this.enemies, enemy);
+  }
+  /** Show the final mission's third-contact warning before its shockwave. */
+  bossCharging(enemyId: number): boolean {
+    if (this.mission !== "heart-of-the-swarm") return false;
+    const enemy = this.enemies.find((item) => item.id === enemyId);
+    return Boolean(enemy?.kind === "gargantua" &&
+      gargantuaSlamCharging(
+        this.bossStrikes.get(enemyId) ?? 0,
+        enemy.cooldown,
+        enemy.attacking,
+      ));
+  }
+
+  /** Preserve combat health results; account for only actual damage, not overkill. */
+  private damageEnemy(enemy: Enemy, projectile: Projectile, sheltered: boolean): number {
+    const rawDamage = damageAgainstArmor(
+      projectile.damage,
+      ENEMIES[enemy.kind].armor,
+      projectile.armorPierce ?? TOWERS[projectile.kind].armorPierce,
+    ) * (sheltered ? 0.75 : 1);
+    if (enemy.health > 0) {
+      const effective = Math.min(enemy.health, rawDamage);
+      const tally = this.defenderStats[projectile.kind];
+      tally.effectiveDamage += effective;
+      if (ENEMIES[enemy.kind].armor > 0) tally.armoredDamage += effective;
+      this.lastDamager.set(enemy.id, projectile.kind);
+    }
+    enemy.health -= rawDamage;
+    return rawDamage;
+  }
+
   private tick(): void {
     this.ticks++;
     const elapsed = this.ticks * STEP;
@@ -503,12 +686,14 @@ export class Simulation {
 
     for (const tower of this.towers) {
       const definition = TOWERS[tower.kind];
+      const upgrade = tower.upgrade ? upgradeFor(tower.kind, tower.upgrade) : undefined;
       if (definition.income) {
         tower.incomeClock += STEP;
         if (tower.incomeClock >= definition.incomeInterval - 1e-9) {
           tower.incomeClock -= definition.incomeInterval;
           this.credits += definition.income;
           this.economy.growth += definition.income;
+          this.defenderStats[tower.kind].income += definition.income;
           this.events.push({
             type: "income",
             row: tower.row,
@@ -517,6 +702,9 @@ export class Simulation {
           });
         }
       }
+      // Carry only a sub-tick overshoot into the next continuous firing cycle.
+      // A ready, idle gun cannot save up firing time while waiting for a target.
+      const overshoot = tower.cooldown > 1e-9 ? Math.max(0, STEP - tower.cooldown) : 0;
       tower.cooldown = Math.max(0, tower.cooldown - STEP);
       if (!definition.damage) continue;
       const hasTarget = this.enemies.some(
@@ -539,7 +727,8 @@ export class Simulation {
               row: tower.row,
               x,
               previousX: x,
-              damage: definition.damage,
+              damage: upgrade?.damage ?? definition.damage,
+              ...(upgrade ? { armorPierce: upgrade.armorPierce } : {}),
             });
           });
           this.events.push({
@@ -551,7 +740,7 @@ export class Simulation {
           });
         }
       } else if (definition.damage && tower.cooldown < 1e-9 && hasTarget) {
-        tower.cooldown = definition.cooldown;
+        tower.cooldown = upgrade ? upgrade.cooldown - overshoot : definition.cooldown;
         tower.windup = definition.windup;
         this.events.push({
           type: "aim",
@@ -577,23 +766,15 @@ export class Simulation {
         .sort((a, b) => a.x - b.x)[0];
       if (target) {
         const radius = TOWERS[projectile.kind].splashRadius;
-        if (radius > 0) {
-          for (const enemy of this.enemies)
-            if (
-              enemy.row === projectile.row &&
-              Math.abs(enemy.x - target.x) <= radius
-            )
-              enemy.health -= damageAgainstArmor(
-                projectile.damage,
-                ENEMIES[enemy.kind].armor,
-                TOWERS[projectile.kind].armorPierce,
-              );
-        } else
-          target.health -= damageAgainstArmor(
-            projectile.damage,
-            ENEMIES[target.kind].armor,
-            TOWERS[projectile.kind].armorPierce,
-          );
+        // One explosion is simultaneous. An escort killed by this blast still
+        // protects its allies from it, but cannot shield against the next shot.
+        const sheltered = this.isShielded(target);
+        const splash = radius > 0 ? this.enemies
+          .filter((enemy) => enemy !== target && enemy.health > 0 &&
+            enemy.row === projectile.row && Math.abs(enemy.x - target.x) <= radius)
+          .map((enemy) => ({ enemy, sheltered: this.isShielded(enemy) })) : [];
+        const primaryDamage = this.damageEnemy(target, projectile, sheltered);
+        for (const hit of splash) this.damageEnemy(hit.enemy, projectile, hit.sheltered);
         projectile.x = COLS + 2;
         this.events.push({
           type: "hit",
@@ -604,14 +785,11 @@ export class Simulation {
           armored: ENEMIES[target.kind].armor > 0,
           resisted:
             ENEMIES[target.kind].armor *
-              (1 - TOWERS[projectile.kind].armorPierce) >=
-            0.5,
+              (1 - (projectile.armorPierce ?? TOWERS[projectile.kind].armorPierce)) >=
+            0.5 || sheltered,
+          ...(sheltered ? { sheltered: true } : {}),
           radius,
-          amount: damageAgainstArmor(
-            projectile.damage,
-            ENEMIES[target.kind].armor,
-            TOWERS[projectile.kind].armorPierce,
-          ),
+          amount: primaryDamage,
         });
       } else projectile.x = nextX;
     }
@@ -622,6 +800,11 @@ export class Simulation {
     for (const enemy of this.enemies) {
       enemy.previousX = enemy.x;
       if (enemy.health <= 0) {
+        const last = this.lastDamager.get(enemy.id);
+        if (last) this.defenderStats[last].finishingBlows++;
+        this.lastDamager.delete(enemy.id);
+        this.bossStrikes.delete(enemy.id);
+        this.bossWarnings.delete(enemy.id);
         this.kills++;
         this.credits += ENEMIES[enemy.kind].reward;
         this.economy.bounties += ENEMIES[enemy.kind].reward;
@@ -647,6 +830,17 @@ export class Simulation {
         .sort((a, b) => b.col - a.col)[0];
       enemy.attacking = Boolean(blocker);
       enemy.cooldown = Math.max(0, enemy.cooldown - STEP);
+      // Reacquiring a blocker after an expired cooldown must still give the
+      // player the full telegraph. A lost contact cancels that warning.
+      if (!blocker) this.bossWarnings.delete(enemy.id);
+      if (blocker && this.mission === "heart-of-the-swarm" &&
+        enemy.kind === "gargantua" &&
+        (this.bossStrikes.get(enemy.id) ?? 0) % 3 === 2 &&
+        enemy.cooldown <= 0.8 + 1e-9 && !this.bossWarnings.has(enemy.id)) {
+        enemy.cooldown = 0.8;
+        this.bossWarnings.add(enemy.id);
+        this.events.push({ type: "boss-warning", row: enemy.row, x: enemy.x, entityId: enemy.id });
+      }
       if (blocker) {
         if (enemy.cooldown < 1e-9) {
           blocker.health -= definition.damage;
@@ -661,6 +855,7 @@ export class Simulation {
           });
           if (blocker.health <= 0) {
             this.economy.losses++;
+            this.defenderStats[blocker.kind].lost++;
             this.events.push({
               type: "defender-lost",
               row: blocker.row,
@@ -669,12 +864,43 @@ export class Simulation {
               kind: blocker.kind,
             });
           }
+          if (this.mission === "heart-of-the-swarm" && enemy.kind === "gargantua") {
+            const strikes = (this.bossStrikes.get(enemy.id) ?? 0) + 1;
+            this.bossStrikes.set(enemy.id, strikes);
+            if (strikes % 3 === 0) {
+              this.bossWarnings.delete(enemy.id);
+              for (const neighbor of this.towers) {
+                if (neighbor.id === blocker.id || neighbor.health <= 0 ||
+                    Math.abs(neighbor.row - enemy.row) !== 1 ||
+                    Math.abs(neighbor.col + 0.5 - enemy.x) > 1.2) continue;
+                neighbor.health -= 45;
+                neighbor.lastHitAt = elapsed;
+                this.events.push({
+                  type: "defender-hit", row: neighbor.row, x: neighbor.col + 0.5,
+                  entityId: neighbor.id, kind: neighbor.kind, amount: 45,
+                });
+                if (neighbor.health <= 0) {
+                  this.economy.losses++;
+                  this.defenderStats[neighbor.kind].lost++;
+                  this.events.push({
+                    type: "defender-lost", row: neighbor.row, x: neighbor.col + 0.5,
+                    entityId: neighbor.id, kind: neighbor.kind,
+                  });
+                }
+              }
+              this.events.push({ type: "boss-slam", row: enemy.row, x: enemy.x, amount: 45 });
+            }
+          }
           enemy.cooldown = definition.cooldown;
         }
-      } else enemy.x -= definition.speed * STEP;
+      } else enemy.x -= definition.speed * STEP *
+        (this.mission === "bridge-under-siege" && this.ticks <= this.terrainEndTick ? 0.55 : 1);
       if (enemy.x <= 0) {
         this.integrity--;
         enemy.health = 0;
+        this.lastDamager.delete(enemy.id);
+        this.bossStrikes.delete(enemy.id);
+        this.bossWarnings.delete(enemy.id);
         this.events.push({ type: "breach", row: enemy.row, x: 0 });
       }
     }
