@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TOWERS } from "../src/game/content";
+import { TOWERS, makeSpawns } from "../src/game/content";
 import { Simulation } from "../src/game/simulation";
 import { upgradesFor } from "../src/game/upgrades";
 
@@ -55,4 +55,21 @@ describe("branching defender upgrades", () => {
       end.economy.calls + end.economy.salvage - end.economy.spent,
     );
   });
+  it("fires actual upgraded damage and penetration through the existing projectile simulation", () => {
+    const lane = makeSpawns(3352019)[0].row;
+    for (const [kind, branch, expected] of [
+      ["astro", "precision", 48],
+      ["tars", "rail", 70],
+    ] as const) {
+      const game = new Simulation();
+      game.start();
+      expect(game.place(kind, lane, 0).ok).toBe(true);
+      expect(game.upgrade(lane, 0, branch).ok).toBe(true);
+      game.advance(7.4);
+      const shot = game.snapshot().projectiles.find((item) => item.kind === kind);
+      expect(shot?.damage).toBe(expected);
+      expect(shot?.armorPierce).toBe(kind === "tars" ? 1 : 0);
+    }
+  });
+
 });
