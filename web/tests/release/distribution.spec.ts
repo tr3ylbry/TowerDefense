@@ -15,6 +15,8 @@ for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:84
     await page.goto('/'); await expect(page.locator('#start')).toBeEnabled();
     const build=await (await page.request.get('/build-info.json')).json();
     expect(build.distribution).toBe(`expedition-only-${candidate.identifier}`);
+    expect(build.base).toBe('./');
+    expect(build.labsReturnUrl).toBe(process.env.AVA_LABS_RETURN_URL || null);
     expect(build.dirtyAtBuild).toBe(false);
     expect(build.sourceRevision).toMatch(/^[a-f0-9]{40}$/);
     await expect(page.locator('#art-toggle')).toHaveCount(0);
@@ -62,6 +64,27 @@ for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:84
       const box=await page.locator(selector).boundingBox();expect(box!.width).toBeGreaterThanOrEqual(44);expect(box!.height).toBeGreaterThanOrEqual(44);
     }
     await page.screenshot({path:info.outputPath('release-controls.png'),fullPage:true});
+    // The full-build desktop case also exercises an art toggle absent in release.
+    if (viewport.width === 1280) {
+      await page.setViewportSize({width: 1280, height: 800});
+      await page.goto('/');
+      await page.locator('#start').click();
+      await expect(page.locator('body')).toHaveClass(/focused-play/);
+      await expect(page.locator('#crew-stats-toggle')).toBeInViewport({ratio: 1});
+      const fit = await page.evaluate(() => {
+        const roster = document.querySelector('.crew-list')!;
+        return {
+          bottom: document.querySelector('.crew-details')!.getBoundingClientRect().bottom,
+          height: innerHeight,
+          rosterFits: roster.scrollWidth <= roster.clientWidth + 1,
+          pageFits: document.documentElement.scrollWidth <= innerWidth + 1,
+        };
+      });
+      await info.attach('crew-layout', {body: JSON.stringify(fit), contentType: 'application/json'});
+      expect(fit.bottom).toBeLessThanOrEqual(fit.height);
+      expect(fit.rosterFits).toBe(true);
+      expect(fit.pageFits).toBe(true);
+    }
     const allowed=new Set(releaseFiles().map(f=>`/${f}`));allowed.add('/art/manifest.json');
     for(const raw of requests) {
       const url=new URL(raw);

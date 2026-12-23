@@ -15,10 +15,10 @@ const comparisonOrFixture = [
   "phone navigation aligns", "focused desktop controls fit",
   "real moving and attacking Sprinters survive comparison",
   "illustrated roster survives actual spawned combat",
-  "compact and tablet controls remain reachable",
   "phone targets, far-cell placement", "all nine illustrated defenders form", "enabled highlights follow state",
 ];
 export default defineConfig(full, {
+  metadata: { ...full.metadata, expeditionOnly: true },
   testDir: "./tests",
   testMatch: ["browser/**/*.spec.ts", "release/**/*.spec.ts"],
   grepInvert: new RegExp(comparisonOrFixture.join("|")),
@@ -26,6 +26,6 @@ export default defineConfig(full, {
   use: { baseURL: process.env.AVA_TEST_URL ?? "http://127.0.0.1:4181" },
   webServer: process.env.AVA_TEST_URL ? undefined : {
     command: "npm run preview:release -- --port 4181 --strictPort",
-    url: "http://127.0.0.1:4181", reuseExistingServer: !process.env.CI,
+    url: "http://127.0.0.1:4181", reuseExistingServer: false,
   },
 });

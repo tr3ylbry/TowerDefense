@@ -414,7 +414,15 @@ test("keyboard wave call awards once, warns from the changed schedule, and pause
   await page
     .getByRole("button", { name: "Switch to double speed", exact: true })
     .click();
+  await expect(page.locator("#speed")).toHaveText("2×");
+  // First contact starts at 7s; the sixth scout enters at 16s of game time.
+  // Long frames are capped, so wait for the wave to begin before timing entry.
+  await expect(page.locator("#wave-number")).toHaveText("1");
   await expect(page.locator("#call-wave")).toBeEnabled({ timeout: 15000 });
+  await page.locator("#speed").focus();
+  await page.keyboard.press("n");
+  await expect(page.locator("#call-wave")).toBeEnabled();
+  await page.locator('#battle-grid [tabindex="0"]').focus();
   const before = Number(await page.locator("#credits").textContent());
   await page.keyboard.press("n");
   await expect(page.locator("#announcement")).toContainText("Wave 2 called.");
@@ -481,7 +489,7 @@ test("phone zoom and every crew card remain usable with complete unit details", 
   expect(
     (await page.locator(".board-stack").boundingBox())!.width,
   ).toBeGreaterThan(390);
-  await page.keyboard.press("1");
+  await page.getByRole("gridcell").first().press("1");
   await page
     .getByRole("gridcell", { name: "Lane 1, tile 9, empty", exact: true })
     .click();

@@ -1,3 +1,4 @@
+import { observeSalvage } from "../helpers/salvage";
 import { test, expect } from "@playwright/test";
 import { isBlocked } from "../../src/game/content";
 
@@ -115,9 +116,10 @@ for (const viewport of [
   await page.screenshot({ path: info.outputPath("augie-unit-stats.png"), fullPage: true });
   await page.keyboard.press("Escape");
   await page.locator("#salvage").click();
+  const salvage = await observeSalvage(page, "Augie", 40);
   await page.getByRole("gridcell", { name: /^Lane 1, tile 1, Augie \(Heavy Rail\)/ }).click();
   await expect(page.getByRole("gridcell", { name: "Lane 1, tile 1, empty", exact: true })).toBeVisible();
-  await expect(page.locator("#announcement")).toContainText("40 credits");
+  await salvage();
 });
 
 test("natural Nest combat telegraphs a boss slam, preserves pause and exposes the acid tool", async ({ page }, info) => {
@@ -196,7 +198,7 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
           if (await cell.count()) { await page.locator(`[data-tower="${kind}"]`).click(); await cell.click(); }
         }
       }
-      if (await page.locator("#call-wave").isEnabled()) await page.keyboard.press("n");
+      if (await page.locator("#call-wave").isEnabled()) await page.locator('#battle-grid [tabindex="0"]').press("n");
     }
     if (!pauseVerified && (await read()).pauseRequested) {
       await expect(page.locator("#status")).toHaveText("Mission paused");
@@ -217,7 +219,7 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
   expect((await read()).slammed).toBe(true);
 });
 
-test("authored Bridge field costs credits, recharges in game time and pauses", async ({ page }) => {
+async function openBridge(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
     localStorage.setItem("ava-campaign", JSON.stringify({
       version: 1,
@@ -227,6 +229,22 @@ test("authored Bridge field costs credits, recharges in game time and pauses", a
     }));
   });
   await openMission(page, "bridge-under-siege");
+}
+
+test("only unmodified G on a focused tile activates the Bridge field", async ({ page }) => {
+  await openBridge(page);
+  const tile = page.getByRole("gridcell").first();
+  await page.locator("#speed").press("g");
+  await tile.press("Shift+g");
+  await expect(page.locator("#terrain-action")).toBeEnabled();
+  await tile.press("g");
+  await expect(page.locator("#terrain-action")).toBeDisabled();
+  await expect(page.locator("#credits")).toHaveText("175");
+  await expect(tile).toBeFocused();
+});
+
+test("authored Bridge field costs credits, recharges in game time and pauses", async ({ page }) => {
+  await openBridge(page);
   await expect(page.locator("#terrain-action")).toBeVisible();
   await expect(page.locator("#terrain-action")).toBeEnabled();
   await page.locator("#terrain-action").click();

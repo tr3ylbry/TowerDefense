@@ -1,6 +1,6 @@
 # Expedition 1.2 — Tactical expansion
 
-[PR #8](https://github.com/tr3ylbry/TowerDefense/pull/8) adds six tactical features to the browser game. The [RC.2 baseline](https://github.com/tr3ylbry/TowerDefense/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) remains available for comparison. The current Expedition-only build is labeled `prototype-1.2`. Publication requires a separate decision.
+[PR #8](https://github.com/tr3ylbry/astronauts-vs-aliens/pull/8) adds six tactical features to the browser game. The [RC.2 baseline](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) remains available for comparison. The current Expedition-only build is labeled `prototype-1.2`. Publication requires a separate decision.
 
 ## 1. Optional tactical challenge variants
 

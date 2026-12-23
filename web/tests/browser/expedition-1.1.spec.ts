@@ -1,4 +1,5 @@
 import {observeMusic,readMusic,expectDecodedLoop} from "./music-probe";
+import { observeSalvage } from "../helpers/salvage";
 import { test, expect } from "@playwright/test";
 import { slowRuntime } from "./slow-runtime";
 test.beforeEach(slowRuntime);
@@ -145,14 +146,19 @@ test("Unit Stats stays nonmodal during play and keyboard Salvage gives only a va
   await page.keyboard.press("Escape");
   await expect(page.locator("#crew-stats-toggle")).toBeFocused();
   await page.keyboard.press("x");
+  await expect(page.locator("#salvage")).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("gridcell").first().focus();
+  await page.keyboard.press("x");
   await expect(page.locator("#salvage")).toHaveAttribute("aria-pressed", "true");
   const bank = Number(await page.locator("#credits").innerText());
   await page.getByRole("gridcell", { name: "Lane 1, tile 2, empty", exact: true }).click();
   await expect(page.locator("#announcement")).toContainText(/Choose a deployed defender/);
+  const salvage = await observeSalvage(page, "Astro Joe", 20);
   await page.getByRole("gridcell", { name: /^Lane 1, tile 1, Astro Joe/ }).click();
   await expect.poll(async () => Number(await page.locator("#credits").innerText())).toBeGreaterThanOrEqual(bank + 20);
-  await expect(page.locator("#announcement")).toContainText("20 credits");
+  await salvage();
   await expect(cell).toBeVisible();
+  await cell.focus();
   await page.keyboard.press("x");
   await expect(page.locator("#salvage")).toHaveAttribute("aria-pressed", "false");
 });
@@ -165,6 +171,17 @@ for (const viewport of [{width:320,height:568},{width:768,height:1024}])
     await page.addStyleTag({content:'html { zoom: 1.5; } :root { font-family: Verdana, sans-serif; }'});
     await page.locator('#start').click();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    if (viewport.width <= 700) {
+      const heading = (await page.locator('.crew-heading').boundingBox())!;
+      const pager = (await page.locator('#crew-pager').boundingBox())!;
+      expect(pager.y >= heading.y + heading.height - 1 ||
+        pager.x >= heading.x + heading.width - 1).toBe(true);
+      for (const id of ['#crew-prev', '#crew-next']) {
+        const target = (await page.locator(id).boundingBox())!;
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+      }
+    }
     for(const selector of viewport.width<=700?['#salvage','#field-zoom']:['#salvage']) {
       await page.locator(selector).scrollIntoViewIfNeeded();
       await expect(page.locator(selector)).toBeInViewport();
@@ -178,16 +195,43 @@ for (const viewport of [{width:320,height:568},{width:768,height:1024}])
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#music-volume')).toHaveValue('66');
     await page.keyboard.press('Escape');
+    // Closing Mix restores toolbar focus. A number must not change the crew there.
+    const first = page.locator('[data-tower="astro"]');
+    const flagship = page.locator('[data-tower="falcon"]');
     await expect(page.locator('#audio-mix')).toBeFocused();
     await page.keyboard.press('9');
-    await expect(page.locator('[data-tower="falcon"]')).toBeInViewport();
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await expect(flagship).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#audio-mix')).toBeFocused();
+
+    // Tab back into the one active tile, just as a keyboard player would.
+    const tile = page.locator('#battle-grid [tabindex="0"]');
+    for (let i = 0; i < 10 && !(await tile.evaluate(el => el.matches(':focus'))); i++) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(tile).toBeFocused();
+    await page.keyboard.press('9');
+    await expect(flagship).toHaveAttribute('aria-pressed', 'true');
+    await expect(flagship).toBeInViewport({ ratio: 0.98 });
+    await expect(tile).toBeFocused();
     await page.locator('#crew-stats-toggle').press('Enter');
+    await expect(page.locator('#crew-stats-title')).toHaveText('Frontier Flagship');
     await expect(page.locator('#crew-stats')).toBeInViewport({ratio:1});
     await page.keyboard.press('Escape');
-    await page.locator('#art-toggle').click();
-    await expect(page.locator('html')).toHaveClass(/original-art/);
-    await page.keyboard.press('9');
-    await expect(page.locator('[data-tower="falcon"]')).toBeInViewport();
+    await expect(page.locator('#crew-stats-toggle')).toBeFocused();
+
+    if (info.config.metadata.expeditionOnly) {
+      await expect(page.locator('#art-toggle')).toHaveCount(0);
+    } else {
+      await page.locator('#art-toggle').click();
+      await expect(page.locator('html')).toHaveClass(/original-art/);
+      await expect(tile).toBeFocused();
+      await page.keyboard.press('1');
+      await expect(first).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('9');
+      await expect(flagship).toHaveAttribute('aria-pressed', 'true');
+      await expect(flagship).toBeInViewport({ ratio: 0.98 });
+    }
     await page.locator('#play-guide').click();
     const guide=page.locator('#guide-dialog');
     expect(await guide.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
@@ -197,7 +241,7 @@ for (const viewport of [{width:320,height:568},{width:768,height:1024}])
   });
 
 test('Orbital Drift repeats on the sample clock across two real loop boundaries without new sources or downloads',async({page},info)=>{
-  test.setTimeout(60000);
+  test.setTimeout(60_000);
   await observeMusic(page);
   const requests:string[]=[];page.on('request',r=>{if(r.url().includes('orbital-drift.wav'))requests.push(r.url());});
   await page.goto('/');await expect(page.locator('#start')).toBeEnabled();
@@ -214,12 +258,17 @@ test('Orbital Drift repeats on the sample clock across two real loop boundaries 
     return {framesPerLoop:buffer.length,sampleRate:buffer.sampleRate,duration:buffer.duration,maxRepeatError:error,seamRms:Math.sqrt(seamEnergy/1024)};
   });
   expectDecodedLoop(integrity);expect(integrity.maxRepeatError).toBeLessThan(.00001);expect(integrity.seamRms).toBeGreaterThan(.001);
-  await expect.poll(async()=> (await readMusic(page)).time,{timeout:40000}).toBeGreaterThan(30.1);
-  const loop = await readMusic(page);
-  expect(loop).toMatchObject({created:1,active:1,contexts:1,buffers:1,loop:true});
-  expectDecodedLoop(loop);
-  expect(requests).toHaveLength(1);
-  await expect(page.locator('#music-toggle')).toHaveAttribute('data-state','playing');
+  // Sample both real boundaries within the existing overall clock budget.
+  const deadline = Date.now() + 40_000;
+  for (const elapsed of [15.1, 30.1]) {
+    await expect.poll(async () => (await readMusic(page)).time, {timeout: Math.max(1, deadline - Date.now())}).toBeGreaterThan(elapsed);
+    const loop = await readMusic(page);
+    expect(loop).toMatchObject({created:1,active:1,contexts:1,buffers:1,loop:true});
+    expectDecodedLoop(loop);
+    expect(requests).toHaveLength(1);
+    await expect(page.locator('#music-toggle')).toHaveAttribute('data-state','playing');
+    await info.attach('audio-clock-' + elapsed, {body: JSON.stringify(loop), contentType:'application/json'});
+  }
   await info.attach('loop-integrity.json',{body:JSON.stringify(integrity),contentType:'application/json'});
 });
 

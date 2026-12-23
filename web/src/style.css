@@ -58,13 +58,13 @@ button {
   top: 8px;
   left: 8px;
   z-index: 1000;
-  transform: translateY(-160%);
+  clip-path: inset(50%);
   background: var(--cream);
   color: #101b25;
   padding: 12px;
 }
 .skip-link:focus {
-  transform: none;
+  clip-path: none;
 }
 .site-header {
   height: 105px;
@@ -2055,6 +2055,7 @@ dialog li {
     padding: 9px 16px;
   }
   .crew-list {
+    /* Keep the full name slot even with wide fallback fonts. Page overflow. */
     grid-template-columns: repeat(9, 124px);
     gap: 6px;
   }
@@ -2087,7 +2088,7 @@ dialog li {
     padding: 9px 12px;
   }
   .focused-play main {
-    padding: 10px 12px 0;
+    padding: 5px 12px 0;
   }
   .focused-play .mission-bar {
     gap: 8px;
@@ -2104,11 +2105,15 @@ dialog li {
     padding: 8px;
   }
   .focused-play .telemetry {
-    padding: 10px;
+    padding: 6px 10px;
     gap: 12px;
   }
+  .focused-play .field-status {
+    padding-block: 3px;
+  }
+  .focused-play .threat-strip,
   .focused-play .wave-forecast {
-    padding: 8px 10px;
+    padding: 5px 10px;
   }
   .focused-play .location {
     width: 100%;
@@ -2508,6 +2513,11 @@ dialog li {
   display: none;
 }
 @media (min-width: 701px) {
+  /* Leave room for taller platform fonts without shrinking the board or targets. */
+  .focused-play .telemetry,
+  .focused-play .wave-control {
+    padding-block: 6px;
+  }
   .focused-play .board-stack {
     /* Reserve space for the full toolbar, field actions and crew readout. */
     max-width: calc((100svh - 500px) * 1080 / 660);
@@ -2526,8 +2536,10 @@ dialog li {
     white-space: normal;
   }
   #incoming-summary {
-    flex: 1;
+    /* Give the forecast a readable line before wrapping both actions below it. */
+    flex: 1 1 12ch;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
   /* Instructions and resume controls need room; the outcome ledger keeps its scroll frame. */
   body:not(.zoomed-field)
@@ -2969,6 +2981,69 @@ dialog li {
   }
 }
 
+/* Keep the exit available before play, on pause and at results without
+   consuming mission space or inviting an accidental mid-wave exit. */
+body:has(#overlay[hidden]) .labs-return {
+  display: none;
+}
+.labs-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline: 4.5%;
+  color: #9ce2cf;
+  text-underline-offset: 4px;
+}
+@media (max-width: 700px) {
+  .crew-panel:has(#crew-pager:not([hidden])) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    align-items: center;
+  }
+  .crew-heading {
+    flex: 1 0 90px;
+    flex-direction: column;
+    align-items: start;
+    gap: 3px;
+    margin-bottom: 0;
+  }
+  /* Wrap the whole pager when zoom leaves too little room for supply text. */
+  #crew-pager {
+    flex: 1 0 194px;
+    max-width: 100%;
+  }
+  .crew-heading > #supply-status {
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .crew-panel .crew-list,
+  .crew-panel .crew-details {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+}
+#crew-pager:not([hidden]) {
+  gap: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #c6dedb;
+  font: 12px var(--mono);
+}
+#crew-pager button {
+  flex: 0 0 44px;
+  height: 44px;
+  border: 1px solid #688480;
+  border-radius: 8px;
+  background: #162833;
+  color: #b0f1e1;
+  font-size: 21px;
+}
+#crew-pager button[aria-disabled="true"] {
+  opacity: .45;
+  cursor: default;
+}
 .fx-icon { font: 700 12px var(--mono); letter-spacing: -0.5px; }
 #audio-settings {
   position: fixed;
@@ -2994,9 +3069,9 @@ dialog li {
 @media (max-width: 700px) {
   .focused-play .mission-tools { gap: 2px; }
 }
-.field-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.field-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; max-width: 100%; }
 .field-actions #salvage { width: auto; min-height: 44px; padding: 6px 9px; margin: 0; white-space: nowrap; font-size: 11px; }
-.field-actions #field-zoom { flex-shrink: 0; min-height: 44px; }
+.field-actions #field-zoom { flex-shrink: 1; min-height: 44px; min-width: 44px; }
 @media (max-width: 700px) { .field-actions #salvage kbd { display: none; } }
 
 /* Optional post-mission tactical accounting; scrolls without clipping phone controls. */

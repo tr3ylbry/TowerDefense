@@ -17,9 +17,13 @@ subprocess.run(['node', 'scripts/release/verify.mjs'], cwd=ROOT, check=True)
 evidence = ROOT/os.environ.get('AVA_RELEASE_EVIDENCE', '.release-verification')
 inventory = json.loads((evidence/'inventory.json').read_text())
 checksums = (evidence/'SHA256SUMS').read_bytes()
+labs = info['labsReturnUrl']
+variant = '-labs' if labs else ''
+build_env = f'AVA_LABS_RETURN_URL={labs} ' if labs else ''
 metadata = {'label':candidate['label'], 'sourceRevision':revision,
             'sourceWebTree':info['webTree'], 'inventory':inventory['counts'],
-            'buildCommand':'npm ci && npm run build:release',
+            'labsReturnUrl':labs, 'base':info['base'],
+            'buildCommand':f'npm ci && {build_env}npm run build:release',
             'verifyCommand':'npm run verify:release',
             'publicationStatus':'Not authorized; generated-design/terms acceptance, contributor scope and external validation pending',
             'identityStatus':{'publicRobot':'Augie','stableKey':'tars','nameDecision':'Owner selected','designReview':'Existing independent design reviewed and retained; not legal clearance'},
@@ -30,7 +34,7 @@ stamp = int(run('git', 'show', '-s', '--format=%ct', revision))
 date = datetime.datetime.fromtimestamp(stamp, datetime.timezone.utc)
 date_tuple = (max(1980,date.year),date.month,date.day,date.hour,date.minute,date.second)
 out = ROOT/'release-artifacts'; out.mkdir(exist_ok=True)
-archive = out/f'astronauts-vs-aliens-expedition-{candidate["identifier"]}-{revision[:12]}.zip'
+archive = out/f'astronauts-vs-aliens-expedition-{candidate["identifier"]}-{revision[:12]}{variant}.zip'
 with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
     entries = [(f'site/{r["file"]}',(dist/r['file']).read_bytes()) for r in inventory['files']]
     entries += [('BUILD.json',(json.dumps(metadata,indent=2)+'\n').encode()),('SHA256SUMS',checksums)]

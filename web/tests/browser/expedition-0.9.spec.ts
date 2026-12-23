@@ -59,7 +59,7 @@ async function earnedArmorVictory(page: Page) {
       ).toBeVisible();
     }
     if (await page.locator("#call-wave").isEnabled())
-      await page.keyboard.press("n");
+      await page.locator('#battle-grid [tabindex="0"]').press("n");
     await page.waitForTimeout(180);
   }
   await expect(page.locator("#status")).toHaveText("Outpost secured");

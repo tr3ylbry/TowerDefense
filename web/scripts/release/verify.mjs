@@ -22,6 +22,8 @@ try {
   const candidate=JSON.parse(fs.readFileSync(path.join(web,'scripts/release/candidate.json')));
   const build=JSON.parse(fs.readFileSync(path.join(dist,'build-info.json')));
   if(build.distribution!==`expedition-only-${candidate.identifier}`)throw Error('Release candidate identifier differs from configuration');
+  if(build.base!=='./' || ![null,'https://www.treydmarktech.com/labs'].includes(build.labsReturnUrl))
+    throw Error('Unexpected hosting base or Labs destination');
   const files=walk(dist).sort().map(file=>{const bytes=fs.readFileSync(file);return {file:path.relative(dist,file).split(path.sep).join('/'),bytes:bytes.length,sha256:sha(bytes)};});
   const actual=new Set(files.map(f=>f.file));
   const unexpected=files.filter(f=>!expected.has(f.file)&&!/^assets\/(index-[\w-]+\.(js|css)|battlefield-[\w-]+\.js|phaser-[\w-]+\.js)$/.test(f.file));

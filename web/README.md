@@ -57,13 +57,13 @@ Sky Bridge has 12 restricted acid tiles; The Nest has 16. Their positions match 
 - Select a deployed Astro Joe or Augie to compare two upgrades. Pick one per deployment. Escape returns focus to the grid. Salvage refunds 40% of the base price only.
 - Press **G** on Bridge Under Siege to slow advancing aliens or on Heart of the Swarm to pulse the acid tiles. See [field tool costs, cooldowns and upgrade stats](docs/EXPEDITION_1_2.md).
 - At mission end, open **Mission economy** for credits and **Combat Analysis** for damage, finishing blows and income by defender type.
-- Tab to the battlefield; arrow keys move between tiles; Enter or Space deploys.
+- Tab to the battlefield. Arrow keys move between tiles and Enter or Space deploys. Single-key shortcuts (1–9, G, N, X, P) work with a tile focused. P also works on Resume mission.
 - P pauses/resumes the entire simulation. Changing tabs automatically pauses it.
 - N or **Call next wave** advances an eligible wave with a three-game-second lead. The button shows its exact reward, approximate time saved, waiting alternative and overlap risk; the first wave keeps its preparation time.
 - X selects salvage. Escape clears selection.
 - The speed control switches between 1× and 2× while preserving cooldowns and schedules.
 - Mix pauses an active mission and resumes it only if Mix caused the pause. FX and Music are separate and off by default, with independent 65% Volume sliders in Mix. Music loads the original 15-second, 128 BPM synth loop only after you enable it and repeats continuously on the sample clock. Interrupted audio offers Resume; canceled playback never restarts itself. Music pauses when the page is hidden and requires an explicit Resume music tap. Reduced motion defaults to the OS preference and can be changed and saved locally.
-- The entire battlefield fits narrow screens. **Enlarge field** provides a pannable closer view; **Overview** restores the whole board. The crew bar scrolls horizontally; keyboard selection scrolls its active card into view.
+- The entire battlefield fits narrow screens. **Enlarge field** provides a pannable closer view; **Overview** restores the whole board. Swipe the roster or use Previous and Next defenders to page without changing selection. Keys 1–9 bring the selected card into view.
 
 Tanks have 650 health, move at 0.26 tiles/second, and absorb 80% of ordinary projectile damage. Augie ignores plating; Moon Zeus bypasses 65% of it, Astro Joe X 40%, and the Frontier Flagship 75%. This is per-impact penetration, not a lasting debuff. The wave briefing lists the next group and flags armored arrivals. Standalone Canyon waves start at 7, 29, 56, and 87 game seconds. Bridge’s schedule and every original acid coordinate remain unchanged. Standalone Nest waves 3–4 pair existing enemies across three seeded lanes before shifting to the other three; its briefing and lane warnings describe the actual schedule.
 
@@ -143,6 +143,8 @@ Both builds share gameplay, campaign saves and audio. The Expedition-only build 
 After verifying a clean Git revision, run `npm run package:release` from `web/` to create a deterministic ZIP, file inventory and SHA-256 checksum in `release-artifacts/`. Packaging rejects uncommitted changes and stale builds. The scripts create local artifacts only.
 
 If publication is approved, serve only the ZIP’s `site/` contents. Preserve the relative paths, notices, credits and manifests. Use a trailing slash for a subsection, correct MIME types for JS, CSS, SVG, WebP and WAV, and allow same-origin resources and blob image decoding. Revalidate HTML, build info, manifests and unhashed media. Reserve immutable caching for hashed chunks. A new origin has separate browser-local progress.
+
+For an approved Labs integration, build with `AVA_LABS_RETURN_URL=https://www.treydmarktech.com/labs npm run build:release`. Supply the same environment to the release browser tests. Other destinations fail the build. Only visits with a single `from=labs` query value show **Back to Labs** before play, on pause and at results. The ordinary build omits the link. The configured ZIP has a separate `-labs` suffix. See the [integration contract](docs/REPOSITORY_CONSOLIDATION.md).
 
 ### Release decisions and references
 
