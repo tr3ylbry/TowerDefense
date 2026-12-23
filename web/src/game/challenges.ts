@@ -5,7 +5,7 @@ import { MISSIONS } from "./missions";
 export type Difficulty = "normal" | "hard" | "no-growth" | "lean-start" | "blitz";
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   normal: "Normal",
-  hard: "Hard challenge",
+  hard: "Hard",
   "no-growth": "No-growers challenge",
   "lean-start": "Lean launch challenge",
   blitz: "Blitz challenge",

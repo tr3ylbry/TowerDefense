@@ -183,6 +183,22 @@ app.innerHTML = `
 
 const get = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
+// WebKit does not consistently pan a focused overflow region with arrow keys.
+// Handle only unmodified keys on the region itself, preserving AT shortcuts.
+const tacticalScroller = document.querySelector<HTMLElement>(".tactical-scroller")!;
+tacticalScroller.addEventListener("keydown", (event) => {
+  if (event.target !== tacticalScroller || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      !["ArrowLeft", "ArrowRight"].includes(event.key) ||
+      tacticalScroller.scrollWidth <= tacticalScroller.clientWidth) return;
+  event.preventDefault();
+  tacticalScroller.scrollLeft += event.key === "ArrowRight" ? 80 : -80;
+});
+const directionSummary = document.querySelector<HTMLElement>("#direction-help summary")!;
+directionSummary.addEventListener("pointerdown", (event) => {
+  // Live wave/coverage readouts can move this disclosure during a gesture.
+  // Preserve its native click target without freezing gameplay or page updates.
+  if (event.isPrimary && event.button === 0) directionSummary.setPointerCapture(event.pointerId);
+});
 // Preserve the hit-tested text node during a held pointer gesture in WebKit.
 function setControlLabel(element: HTMLElement, text: string): void {
   const node = element.firstChild;

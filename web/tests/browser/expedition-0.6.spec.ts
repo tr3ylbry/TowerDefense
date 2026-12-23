@@ -175,7 +175,11 @@ test("public-control expedition completes all six missions, persists stars, repl
       await page.locator("#tactical-report summary").click();
       const reportRows = page.locator("#tactical-rows tr");
       await expect(reportRows).not.toHaveCount(0);
-      const damage = await reportRows.locator("td:nth-child(4)").allTextContents();
+      const damageColumn = await page.locator("#tactical-report")
+        .getByRole("columnheader", { name: "Damage", exact: true })
+        .evaluate((header) => (header as HTMLTableCellElement).cellIndex);
+      const damage = await reportRows.evaluateAll((rows, index) => rows.map((row) =>
+        (row as HTMLTableRowElement).cells[index].textContent ?? ""), damageColumn);
       expect(damage.some((value) => Number(value) > 0)).toBe(true);
     }
     await page.screenshot({

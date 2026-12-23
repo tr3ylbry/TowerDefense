@@ -114,13 +114,19 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
     Object.assign(window, { observedBoss: observed });
     for (const id of ["incoming-summary", "announcement"]) {
       const element = document.getElementById(id)!;
-      new MutationObserver(() => {
-        const text = element.textContent ?? "";
+      const record = (text: string) => {
         const match = text.match(/L(\d) !! Gargantua/);
         if (match && !observed.row) observed.row = Number(match[1]);
         if (text.includes("Gargantua charging")) observed.warned = true;
         if (text.includes("Gargantua slammed")) observed.slammed = true;
-      }).observe(element, { childList: true, subtree: true, characterData: true });
+      };
+      new MutationObserver((changes) => {
+        for (const change of changes) {
+          if (change.oldValue) record(change.oldValue);
+          for (const node of change.addedNodes) record(node.textContent ?? "");
+        }
+        record(element.textContent ?? "");
+      }).observe(element, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
     }
   });
   const read = () => page.evaluate(() => window.observedBoss);
@@ -132,15 +138,25 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
     .filter((col) => !isBlocked("nest", row, col)).map((col) => col + 1));
   const deadline = Date.now() + 110_000;
   let lured = false;
+  let pauseVerified = false;
+  const stations: { row: number; tile: number }[] = [];
   while (Date.now() < deadline && !(await read()).slammed) {
+    if (await page.locator("#start").isVisible()) break;
     const observed = await read();
     if (observed.row && !lured) {
+      // Slow the real encounter before input work. A right-edge barrier can be
+      // behind an already-spawned boss on a slow runner, so intercept midfield.
+      await page.locator("#speed").click();
+      await expect(page.locator("#speed")).toHaveText("1×");
       await page.locator("#salvage").click();
       const guns = page.getByRole("gridcell", { name: new RegExp(`^Lane ${observed.row}, tile \\d, (Astro Joe|Augie)`) });
       while (await guns.count()) await guns.first().click();
-      for (const row of [observed.row - 1, observed.row, observed.row + 1].filter((row) => row >= 1 && row <= 6)) {
+      const primaryTile = columns[observed.row - 1][2];
+      for (const row of [observed.row, observed.row - 1, observed.row + 1].filter((row) => row >= 1 && row <= 6)) {
         await page.locator('[data-tower="wall"]').click();
-        const tile = columns[row - 1].at(-1)!;
+        const tile = [...columns[row - 1].slice(2)].sort((a, b) =>
+          Math.abs(a - primaryTile) - Math.abs(b - primaryTile) || b - a)[0];
+        stations.push({ row, tile });
         await page.getByRole("gridcell", {name:`Lane ${row}, tile ${tile}, empty`, exact:true}).click();
       }
       lured = true;
@@ -155,20 +171,23 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
       }
       if (await page.locator("#call-wave").isEnabled()) await page.keyboard.press("n");
     }
-    if ((await read()).warned && !(await read()).slammed) {
+    if (!pauseVerified && (await read()).warned && !(await read()).slammed) {
       await page.keyboard.press("p");
       await expect(page.locator("#status")).toHaveText("Mission paused");
       await page.waitForTimeout(200);
       expect((await read()).slammed).toBe(false);
+      pauseVerified = true;
       await page.keyboard.press("p");
       await page.locator("#phaser").screenshot({path:info.outputPath("natural-boss-warning.png")});
     }
     await page.waitForTimeout(100);
   }
+  await info.attach("observed-natural-boss", {body:JSON.stringify({ ...(await read()), lured, pauseVerified,
+    stations, status: await page.locator("#status").innerText() }),contentType:"application/json"});
   expect(lured).toBe(true);
   expect((await read()).warned).toBe(true);
+  expect(pauseVerified).toBe(true);
   expect((await read()).slammed).toBe(true);
-  await info.attach("observed-natural-boss", {body:JSON.stringify(await read()),contentType:"application/json"});
 });
 
 test("authored Bridge field costs credits, recharges in game time and pauses", async ({ page }) => {

@@ -119,6 +119,15 @@ test("late legal deployment explains passed direct fire, supports rescue, and cl
   await expect(page.locator("#direction-help")).toHaveAttribute("open", "");
   await explanation.press("Enter");
   await expect(page.locator("#direction-help")).not.toHaveAttribute("open", "");
+  // A wave transition can reflow the compact readouts during a held gesture.
+  // Use the public early-call shortcut while the actual pointer is held.
+  await explanation.press("Enter");
+  await explanation.hover();
+  await page.mouse.down();
+  await page.keyboard.press("n");
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await expect(page.locator("#direction-help")).not.toHaveAttribute("open", "");
   await page
     .getByRole("gridcell", { name: "Lane 1, tile 1, empty", exact: true })
     .click();

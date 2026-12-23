@@ -394,6 +394,8 @@ test("mission receipts explain actual spending and reset with the mission", asyn
       expect(width.inner).toBeGreaterThan(width.outer);
       await page.keyboard.press("ArrowRight");
       await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+      await page.keyboard.press("ArrowLeft");
+      await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBe(0);
     }
     const overlay = await page.locator("#overlay").boundingBox();
     const report = await page.locator("#tactical-report").boundingBox();
