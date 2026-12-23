@@ -17,7 +17,7 @@ test("No-growers challenge blocks income units without charging and explains why
   await expect(page.locator('[data-tower="bush"]')).toBeDisabled();
   await expect(page.locator('[data-tower="tree"]')).toBeDisabled();
   await page.keyboard.press("2");
-  await expect(page.locator("#status")).toContainText("No-growers");
+  await expect(page.locator("#announcement")).toContainText("No-growers");
   await expect(page.locator("#credits")).toHaveText("230");
   await expect(page.locator("#current-difficulty")).toContainText("NO-GROWERS");
   await expect(page.locator('[data-tower="astro"]')).toBeEnabled();
@@ -58,7 +58,7 @@ test("deployed Astro Joe has two mutually exclusive in-mission upgrade paths", a
   await expect(page.locator("#upgrade-options")).toContainText("Specialized: Rapid Cadence");
   await expect(page.locator("#upgrade-options button")).toHaveCount(0);
   await page.locator("#crew-stats-toggle").click();
-  await expect(page.locator("#crew-stats-panel")).toContainText("Rapid Cadence");
+  await expect(page.locator("#crew-stats")).toContainText("Rapid Cadence");
 });
 
 test("authored Bridge field costs credits, recharges in game time and pauses", async ({ page }) => {
