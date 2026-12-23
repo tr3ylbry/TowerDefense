@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('all six illustrated aliens walk and attack on every environment with stable pause and reduced motion',async({page},info)=>{
+test('all six illustrated aliens walk and attack on every environment with stable pause and reduced motion', { tag: ["@dev-only", "@regression"] }, async({page},info)=>{
  await page.goto('/tests/fixtures/roster-animation-lab.html');
  await expect(page.locator('body')).toHaveAttribute('data-ready','true');
  const first=await page.locator('body').getAttribute('data-frames');

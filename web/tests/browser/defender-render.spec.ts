@@ -20,7 +20,7 @@ declare global {
   }
 }
 
-test("defender articulation render fixture preserves joints through fire, pause, reduction, comparison and restart", async ({ page }, info) => {
+test("defender articulation render fixture preserves joints through fire, pause, reduction, comparison and restart", { tag: "@dev-only" }, async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/tests/fixtures/defender-articulation.html");

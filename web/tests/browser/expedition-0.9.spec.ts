@@ -66,7 +66,7 @@ async function earnedArmorVictory(page: Page) {
 }
 
 test.describe("Sprinter visual integration", () => {
-  test("joint poses animate, pause, change speed and respect reduced motion across three environments", async ({
+  test("joint poses animate, pause, change speed and respect reduced motion across three environments", { tag: "@dev-only" }, async ({
     page,
   }, info) => {
     await page.goto("/tests/fixtures/animation-lab.html");
@@ -101,13 +101,14 @@ test.describe("Sprinter visual integration", () => {
     });
     await page.locator("#reduce").uncheck();
     await page.locator("#speed").click();
-    await page.waitForTimeout(2400);
+    await expect.poll(() => page.locator("body").getAttribute("data-frames"))
+      .not.toBe("6,24,32");
     await page.screenshot({
       path: info.outputPath("animated-three-environments.png"),
       fullPage: true,
     });
   });
-  test("real moving and attacking Sprinters survive comparison, motion changes and repeated restarts", async ({
+  test("real moving and attacking Sprinters survive comparison, motion changes and repeated restarts", { tag: "@dev-only" }, async ({
     page,
   }, info) => {
     test.setTimeout(90000);
@@ -241,7 +242,7 @@ for (const viewport of [
     await expect(page.locator("#overlay-title")).toHaveText("First Contact");
   });
 
-test("earned Hard win and deliberate loss keep Normal progress isolated, then Normal can award stars", async ({
+test("earned Hard win and deliberate loss keep Normal progress isolated, then Normal can award stars", { tag: "@combat" }, async ({
   page,
 }) => {
   test.setTimeout(200000);

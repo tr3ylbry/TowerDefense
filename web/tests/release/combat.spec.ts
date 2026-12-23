@@ -5,7 +5,7 @@ for (const {map, hard} of [
   {map:"canyon",hard:false}, {map:"bridge",hard:false}, {map:"nest",hard:false},
   {map:"canyon",hard:true},
 ] as const) {
-  test(`release mixed roster wins with all five new projectile families on ${map}${hard ? " Hard" : " Normal"}`, async ({
+  test(`release mixed roster wins with all five new projectile families on ${map}${hard ? " Hard" : " Normal"}`, { tag: "@combat" }, async ({
     page,
   }, info) => {
     test.setTimeout(150_000);

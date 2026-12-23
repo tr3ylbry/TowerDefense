@@ -51,7 +51,7 @@ test("initial delivery uses right-sized defenders and retains all six atlases wi
   await expect.poll(() => requests.filter((url) => /\/(scout|grunt|sprinter|manhunter|plated-crawler|gargantua).webp$/.test(url)).length).toBe(6);
 });
 
-test("Mix owns only its running pause across rapid reopen, native Escape, destination changes and absence", async ({ page }) => {
+test("Mix owns only its running pause across rapid reopen, native Escape, destination changes and absence", { tag: "@regression" }, async ({ page }) => {
   await page.goto("/");
   await page.locator("#start").click();
   for (let cycle = 0; cycle < 3; cycle++) {
@@ -132,7 +132,7 @@ test("a pending music download can be canceled and retried with one active audio
   expectDecodedLoop(loop);
 });
 
-test("Unit Stats stays nonmodal during play and keyboard Salvage gives only a valid refund", async ({ page }) => {
+test("Unit Stats stays nonmodal during play and keyboard Salvage gives only a valid refund", { tag: "@regression" }, async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/");
   await page.locator("#start").click();
@@ -272,7 +272,7 @@ test('Orbital Drift repeats on the sample clock across two real loop boundaries 
   await info.attach('loop-integrity.json',{body:JSON.stringify(integrity),contentType:'application/json'});
 });
 
-test('FX and Music recover independently from real output suspension and honor rapid latest-intent taps',async({page})=>{
+test('FX and Music recover independently from real output suspension and honor rapid latest-intent taps', { tag: "@regression" }, async({page})=>{
   await observeMusic(page);
   await page.addInitScript(()=>{
     const contexts:AudioContext[]=[],gains:GainNode[]=[];
@@ -320,7 +320,7 @@ test('FX and Music recover independently from real output suspension and honor r
 for (const touch of [false, true]) {
   test.describe(touch ? 'touch toggle appearance' : 'pointer toggle appearance', () => {
     test.use({ hasTouch: touch, viewport: { width: touch ? 390 : 1280, height: 844 } });
-    test('enabled highlights follow state after repeated taps without moving the pointer', async ({ page }) => {
+    test('enabled highlights follow state after repeated taps without moving the pointer', { tag: "@dev-only" }, async ({ page }) => {
       // This deliberately repeats every toolbar control; hosted touch actions
       // can each take a second. Bound individual actions without truncating the sequence.
       test.setTimeout(90_000);

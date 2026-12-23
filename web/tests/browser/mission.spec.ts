@@ -15,7 +15,7 @@ test.afterEach(async ({ page }, info) => {
   }
 });
 
-test("deploy, pause without income, salvage, and restart through real controls", async ({
+test("deploy, pause without income, salvage, and restart through real controls", { tag: "@smoke" }, async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -59,7 +59,7 @@ test("deploy, pause without income, salvage, and restart through real controls",
   expect(errors).toEqual([]);
 });
 
-test("keyboard crew selection and arrow-key placement", async ({ page }) => {
+test("keyboard crew selection and arrow-key placement", { tag: "@smoke" }, async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Begin mission" }).click();
   await page.keyboard.press("2");
@@ -75,7 +75,7 @@ test("keyboard crew selection and arrow-key placement", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("fits a narrow viewport and persists reduced motion", async ({ page }) => {
+test("fits a narrow viewport and persists reduced motion", { tag: "@smoke" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(
@@ -101,7 +101,7 @@ test("fits a narrow viewport and persists reduced motion", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("offers retry when an art resource fails to load", async ({ page }) => {
+test("offers retry when an art resource fails to load", { tag: "@smoke" }, async ({ page }) => {
   await page.route("**/art/expedition/money-tree.webp", (route) =>
     route.abort(),
   );
@@ -282,7 +282,7 @@ test("restored roster and destinations fit a narrow screen", async ({
   ).toBe(true);
 });
 
-test("focused desktop controls fit the viewport and the art comparison preserves play", async ({
+test("focused desktop controls fit the viewport and the art comparison preserves play", { tag: ["@dev-only", "@regression"] }, async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 });

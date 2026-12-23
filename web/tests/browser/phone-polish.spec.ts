@@ -1,7 +1,7 @@
 import {observeMusic,readMusic,expectDecodedLoop} from "./music-probe";
 import { test, expect } from "@playwright/test";
 
-test("phone navigation aligns, crew stats support tap/keyboard/hover, and both art rosters stay registered", async ({ page }, info) => {
+test("phone navigation aligns, crew stats support tap/keyboard/hover, and both art rosters stay registered", { tag: "@dev-only" }, async ({ page }, info) => {
   // Two nine-unit keyboard/art passes plus real placements and enlarged-text review.
   // Hosted software rendering needs more than the ordinary 45-second case budget.
   test.setTimeout(90_000);

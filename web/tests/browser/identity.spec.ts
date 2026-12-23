@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("Augie identity follows cards, stats, guide, keyboard placement and comparison", async ({ page }) => {
+test("Augie identity follows cards, stats, guide, keyboard placement and comparison", { tag: "@regression" }, async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#start")).toBeEnabled();
   await expect(page.locator(".edition")).toHaveText("EXPEDITION 1.2 PROTOTYPE");

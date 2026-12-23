@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("defers comparison and other environments, then caches completed art transitions", async ({
+test("defers comparison and other environments, then caches completed art transitions", { tag: ["@dev-only", "@regression"] }, async ({
   page,
 }) => {
   const requests: string[] = [],
@@ -49,7 +49,7 @@ test("defers comparison and other environments, then caches completed art transi
   expect(errors).toEqual([]);
 });
 
-test("slow artwork pauses live play and commits the style only after the required batch finishes", async ({
+test("slow artwork pauses live play and commits the style only after the required batch finishes", { tag: ["@dev-only", "@regression"] }, async ({
   page,
 }) => {
   let release!: () => void;
@@ -81,7 +81,7 @@ test("slow artwork pauses live play and commits the style only after the require
   ).toBeVisible();
 });
 
-test("failed comparison can cancel or retry without resetting a paused mission", async ({
+test("failed comparison can cancel or retry without resetting a paused mission", { tag: "@dev-only" }, async ({
   page,
 }) => {
   let fail = true;
@@ -160,7 +160,7 @@ test("failed destination resources preserve the existing map and a retry prepare
   await expect(page.locator("#start")).toHaveText(/Begin mission/);
 });
 
-test("first-play guidance distinguishes firing coverage, income timing and salvage value", async ({
+test("first-play guidance distinguishes firing coverage, income timing and salvage value", { tag: "@dev-only" }, async ({
   page,
 }) => {
   await page.goto("/");
@@ -206,7 +206,7 @@ test("first-play guidance distinguishes firing coverage, income timing and salva
 
 test.describe("emulated touch", () => {
   test.use({ hasTouch: true });
-  test("phone targets, far-cell placement, pan, landscape and reduced motion remain usable", async ({
+  test("phone targets, far-cell placement, pan, landscape and reduced motion remain usable", { tag: "@dev-only" }, async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -261,7 +261,7 @@ test.describe("emulated touch", () => {
   });
 });
 
-test("audio can be enabled and disabled by a user gesture", async ({
+test("audio can be enabled and disabled by a user gesture", { tag: "@smoke" }, async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -408,7 +408,7 @@ test("mission receipts explain actual spending and reset with the mission", asyn
   await expect(page.locator("#credits")).toHaveText("230");
 });
 
-test("repeated presentation and mission lifecycles retain one canvas and working controls", async ({
+test("repeated presentation and mission lifecycles retain one canvas and working controls", { tag: "@dev-only" }, async ({
   page,
 }, info) => {
   const errors: string[] = [];

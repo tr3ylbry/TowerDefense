@@ -20,7 +20,7 @@ async function openMission(page: import("@playwright/test").Page, id: string, di
   await page.locator("#start").click();
 }
 
-test("No-growers challenge blocks income units without charging and explains why", async ({ page }) => {
+test("No-growers challenge blocks income units without charging and explains why", { tag: "@regression" }, async ({ page }) => {
   await openMission(page, "first-contact", "no-growth");
   await expect(page.locator('[data-tower="bush"]')).toBeDisabled();
   await expect(page.locator('[data-tower="tree"]')).toBeDisabled();
@@ -77,7 +77,7 @@ for (const viewport of [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
   { width: 844, height: 390 },
-]) test(`Augie specialization, Unit Stats and salvage stay reachable at ${viewport.width}x${viewport.height}`, async ({ page }, info) => {
+]) test(`Augie specialization, Unit Stats and salvage stay reachable at ${viewport.width}x${viewport.height}`, { tag: "@regression" }, async ({ page }, info) => {
   await page.setViewportSize(viewport);
   await page.goto("/");
   await page.locator("#start").click();
@@ -122,7 +122,7 @@ for (const viewport of [
   await salvage();
 });
 
-test("natural Nest combat telegraphs a boss slam, preserves pause and exposes the acid tool", async ({ page }, info) => {
+test("natural Nest combat telegraphs a boss slam, preserves pause and exposes the acid tool", { tag: "@combat" }, async ({ page }, info) => {
   test.setTimeout(150_000);
   await page.addInitScript(() => localStorage.setItem("ava-campaign", JSON.stringify({ version: 1,
     best: Object.fromEntries(["first-contact", "canyon-escalation", "broken-ground", "bridge-under-siege", "into-the-nest"]
@@ -243,7 +243,7 @@ test("only unmodified G on a focused tile activates the Bridge field", async ({ 
   await expect(tile).toBeFocused();
 });
 
-test("authored Bridge field costs credits, recharges in game time and pauses", async ({ page }) => {
+test("authored Bridge field costs credits, recharges in game time and pauses", { tag: "@regression" }, async ({ page }) => {
   await openBridge(page);
   await expect(page.locator("#terrain-action")).toBeVisible();
   await expect(page.locator("#terrain-action")).toBeEnabled();
@@ -254,7 +254,7 @@ test("authored Bridge field costs credits, recharges in game time and pauses", a
   await expect(page.locator("#terrain-action")).toBeDisabled();
 });
 
-test("release and full configurations retain source-derived defender articulation without runtime errors", async ({ page }) => {
+test("release and full configurations retain source-derived defender articulation without runtime errors", { tag: "@regression" }, async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
   await page.goto("/");
