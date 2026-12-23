@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 async function expectCrewLayout(page: Page) {
-  for (const width of [1280, 900, 390]) {
+  for (const width of [1280, 900, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const cards = await page.locator(".crew-card").evaluateAll((elements) => {
       const rect = (element: Element) => {
@@ -16,6 +16,7 @@ async function expectCrewLayout(page: Page) {
         };
       };
       return elements.map((card) => ({
+        unit: card.dataset.tower,
         card: rect(card),
         image: rect(card.querySelector(".portrait")!),
         name: rect(card.querySelector(".crew-info strong")!),
@@ -30,7 +31,7 @@ async function expectCrewLayout(page: Page) {
     expect(cards).toHaveLength(9);
     const first = cards[0];
     for (const item of cards) {
-      expect(item.textFits).toBe(true);
+      expect(item.textFits, `${item.unit} name and price at ${width}px`).toBe(true);
       expect(Math.abs(item.card.height - first.card.height)).toBeLessThan(1);
       expect(
         Math.abs(

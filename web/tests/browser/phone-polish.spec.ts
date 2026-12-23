@@ -52,9 +52,13 @@ test("phone navigation aligns, crew stats support tap/keyboard/hover, and both a
       await page.locator("#art-toggle").click();
       await expect(page.locator("html")).toHaveClass(/original-art/);
     }
+    // Resume onto a tile so each key actually selects a different defender.
+    await page.locator("#start").click();
+    await expect(page.locator('#battle-grid [tabindex="0"]')).toBeFocused();
     for (let i = 1; i <= 9; i++) {
       await page.keyboard.press(String(i));
-      const card = page.locator('.crew-card[aria-pressed="true"]');
+      const card = page.locator(".crew-card").nth(i - 1);
+      await expect(card).toHaveAttribute("aria-pressed", "true");
       await expect(card).toBeInViewport();
       const name = card.locator("strong");
       const title = await name.evaluate((e) => ({
@@ -80,6 +84,7 @@ test("phone navigation aligns, crew stats support tap/keyboard/hover, and both a
         expect(box.bottom).toBeLessThanOrEqual(1);
       }
     }
+    await page.locator("#pause").click();
     await page.screenshot({ path: info.outputPath(original ? "original-crew.png" : "expedition-crew.png"), fullPage: true });
   }
   await page.locator("#pause").click();

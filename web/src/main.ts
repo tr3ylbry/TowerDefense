@@ -311,25 +311,24 @@ function select(kind: TowerKind | "salvage" | null, revealCard = false): void {
   }
   upgradeTarget = null;
   selected = kind;
-  document
-    .querySelectorAll<HTMLButtonElement>("[data-tower]")
-    .forEach((card) => {
-      const active = card.dataset.tower === kind;
-      card.classList.toggle("selected", active);
-      card.setAttribute("aria-pressed", String(active));
-      if (active) {
-        if (revealCard) card.scrollIntoView({ block: "nearest", inline: "nearest" });
-        if (card.offsetLeft < roster.scrollLeft)
-          roster.scrollLeft = card.offsetLeft;
-        else if (
-          card.offsetLeft + card.offsetWidth >
-          roster.scrollLeft + roster.clientWidth
-        )
-          roster.scrollLeft =
-            card.offsetLeft + card.offsetWidth - roster.clientWidth;
-      }
-    });
+  cards.forEach((card) => {
+    const active = card.dataset.tower === kind;
+    card.classList.toggle("selected", active);
+    card.setAttribute("aria-pressed", String(active));
+  });
   renderSelection(simulation.snapshot());
+  const card = cards.find((item) => item.dataset.tower === kind);
+  if (card) {
+    // Measure after the new details have reflowed. Leave vertical room for
+    // wave text to wrap at high zoom without moving focus off the grid.
+    const bounds = card.getBoundingClientRect();
+    if (revealCard && (bounds.top < 0 || bounds.bottom > innerHeight))
+      card.scrollIntoView({ block: "center", inline: "nearest" });
+    if (card.offsetLeft < roster.scrollLeft)
+      roster.scrollLeft = card.offsetLeft;
+    else if (card.offsetLeft + card.offsetWidth > roster.scrollLeft + roster.clientWidth)
+      roster.scrollLeft = card.offsetLeft + card.offsetWidth - roster.clientWidth;
+  }
   get("salvage").setAttribute("aria-pressed", String(kind === "salvage"));
   announce(
     kind === "salvage"

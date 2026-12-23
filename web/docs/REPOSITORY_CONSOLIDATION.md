@@ -31,6 +31,8 @@ Local checks passed 267 rule tests, strict TypeScript, both builds, 36 parity co
 
 Visual review covered 1280×800, 768×1024, 390×844, 667×375, reduced motion, combat frames and enlarged text. At 320 px with 150% zoom, the first pager layout covered supply text. The pager now wraps as a unit and a regression checks the heading and button bounds. All 32 focused layout and interaction checks passed after the wrap change. Landscape keeps six lanes visible together and scrolls to the crew. These are browser viewports, not device observations.
 
+[Run 71](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51290817675) caught card text overflow in Firefox and WebKit. The phone roster now retains the original 124 px slots and pages horizontally. Keyboard selection measures the card after the details update. The comparison test verifies the selected index on every key in both art modes and the geometry test also covers 320 px. The corrected interaction suite passed 52 local checks over two Chromium and WebKit passes.
+
 The [675 deterministic runs](../reports/expedition-1.2/research/tactical-balance.json) reproduced 479 wins, 196 losses, 2,424 upgrades and 603 field activations. Every mission variant had a winning policy. Piercing and mixed each won 225/225, cheap-once won 29/225. Strong defenses can bypass boss attacks, so retain the dedicated encounter tests. This suggests a balance question for human testing. Normal rules and saves are unchanged.
 
 Before publication, complete the [owner checklist](RELEASE_FINALIZATION.md#owner-checklist), first-time playtests, physical phone and spoken screen-reader checks. Approve the exact game scope, media, rights, host and navigation separately.

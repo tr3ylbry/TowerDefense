@@ -2055,6 +2055,7 @@ dialog li {
     padding: 9px 16px;
   }
   .crew-list {
+    /* Keep the full name slot even with wide fallback fonts. Page overflow. */
     grid-template-columns: repeat(9, 124px);
     gap: 6px;
   }
@@ -3020,9 +3021,6 @@ body:has(#overlay[hidden]) .labs-return {
   .crew-panel .crew-details {
     flex: 0 0 100%;
     min-width: 0;
-  }
-  .crew-panel .crew-list {
-    grid-template-columns: repeat(9, clamp(112px, (100% - 12px) / 3, 124px));
   }
 }
 #crew-pager:not([hidden]) {
