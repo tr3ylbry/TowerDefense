@@ -615,6 +615,14 @@ export function mountBattlefield(options: Options): Battlefield {
                 .lineBetween(x + 3, y + 4, x + 16, y + 13);
           }
         }
+        if (tower.upgrade) {
+          // A persistent, color-independent chevron marks a paid specialization.
+          const tx = worldX(tower.col + 0.5);
+          const ty = worldY(tower.row) - 39;
+          this.bars.lineStyle(2, 0xb6f2db, 0.9)
+            .lineBetween(tx - 8, ty - 3, tx, ty + 2)
+            .lineBetween(tx, ty + 2, tx + 8, ty - 3);
+        }
         if (danger || damaged) {
           this.bars
             .lineStyle(danger ? 3 : 2, danger ? 0xff9c79 : 0xe4ba8d, 0.95)
@@ -997,6 +1005,14 @@ export function mountBattlefield(options: Options): Battlefield {
         this.tweens.add({
           targets: shock, scaleX: 1.8, scaleY: 1.4, alpha: 0,
           duration: 240, onComplete: () => shock.destroy(),
+        });
+      }
+      if (event.type === "upgraded") {
+        const cue = this.add.circle(x, y - 6, 11).setStrokeStyle(3, 0xb6f2db).setDepth(9);
+        this.effects.add(cue);
+        this.tweens.add({
+          targets: cue, scale: 2, alpha: 0, duration: 260,
+          onComplete: () => cue.destroy(),
         });
       }
       if (event.type === "defender-lost") {
