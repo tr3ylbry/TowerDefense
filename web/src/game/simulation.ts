@@ -136,6 +136,7 @@ export type GameEvent = {
     | "wave-called"
     | "terrain"
     | "boss-slam"
+    | "boss-warning"
     | "upgraded"
     | "defender-hit"
     | "defender-lost"
@@ -823,7 +824,12 @@ export class Simulation {
         )
         .sort((a, b) => b.col - a.col)[0];
       enemy.attacking = Boolean(blocker);
+      const priorContactCooldown = enemy.cooldown;
       enemy.cooldown = Math.max(0, enemy.cooldown - STEP);
+      if (blocker && this.mission === "heart-of-the-swarm" &&
+        enemy.kind === "gargantua" && priorContactCooldown > 0.8 &&
+        this.bossCharging(enemy.id))
+        this.events.push({ type: "boss-warning", row: enemy.row, x: enemy.x, entityId: enemy.id });
       if (blocker) {
         if (enemy.cooldown < 1e-9) {
           blocker.health -= definition.damage;
