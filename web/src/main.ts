@@ -280,14 +280,19 @@ function select(kind: TowerKind | "salvage" | null, revealCard = false): void {
 
 function renderSelection(state: Snapshot): void {
   const detail = get("selected-detail");
-  const readout = crewDetails(selected, state, cursor);
-  inspector.update(readout);
-  const upgradeBox = get<HTMLElement>("upgrade-options");
   if (state.phase === "ready") upgradeTarget = null;
   const installed = upgradeTarget
     ? state.towers.find((tower) =>
         tower.row === upgradeTarget!.row && tower.col === upgradeTarget!.col)
     : undefined;
+  if (upgradeTarget && !installed) upgradeTarget = null;
+  const readout = crewDetails(
+    selected === "salvage" ? selected : installed?.kind ?? selected,
+    state,
+    selected === "salvage" ? cursor : upgradeTarget ?? cursor,
+  );
+  inspector.update(readout);
+  const upgradeBox = get<HTMLElement>("upgrade-options");
   const choices = installed ? upgradesFor(installed.kind) : [];
   const upgradeSignature = installed && choices.length
     ? `${installed.id}/${installed.upgrade ?? "base"}`
