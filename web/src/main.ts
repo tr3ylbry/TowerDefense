@@ -106,7 +106,9 @@ const missionReceipt = `
           <tr><th scope="row">Alien bounties</th><td id="receipt-bounties">+0</td></tr>
           <tr><th scope="row">Early-wave bonuses</th><td id="receipt-calls">+0</td></tr>
           <tr><th scope="row">Salvage recovered</th><td id="receipt-salvage">+0</td></tr>
-          <tr class="receipt-debit"><th scope="row">Crew purchases and field tools</th><td id="receipt-purchases">−0</td></tr>
+          <tr class="receipt-debit"><th scope="row">Crew purchases</th><td id="receipt-purchases">−0</td></tr>
+          <tr id="receipt-upgrade-row" class="receipt-debit" hidden><th scope="row">Unit upgrades</th><td id="receipt-upgrades">−0</td></tr>
+          <tr id="receipt-terrain-row" class="receipt-debit" hidden><th scope="row">Field activations</th><td id="receipt-terrain">−0</td></tr>
         </tbody>
         <tfoot><tr><th scope="row">Ending balance</th><td id="receipt-balance">0</td></tr></tfoot>
       </table>
@@ -118,7 +120,7 @@ const tacticalReportMarkup = `
     <div class="tactical-scroller" tabindex="0" role="region" aria-label="Scrollable defender performance table">
       <table class="tactical-table">
         <caption>Effective damage excludes overkill and includes splash. Finishing blows are attributed to the last damaging defender type.</caption>
-        <thead><tr><th scope="col">Defender</th><th scope="col">Deployed</th><th scope="col">Lost</th><th scope="col">Damage</th><th scope="col">Plated damage</th><th scope="col">Finishing blows</th><th scope="col">Income</th></tr></thead>
+        <thead><tr><th scope="col">Defender</th><th scope="col">Deployed</th><th scope="col">Spent</th><th scope="col">Lost</th><th scope="col">Salvaged</th><th scope="col">Damage</th><th scope="col">Plated damage</th><th scope="col">Finishing blows</th><th scope="col">Income</th></tr></thead>
         <tbody id="tactical-rows"></tbody>
       </table>
     </div>
@@ -763,7 +765,15 @@ function render(state: Snapshot): void {
         "salvage",
       ] as const)
         get(`receipt-${source}`).textContent = `+${economy[source]}`;
-      get("receipt-purchases").textContent = `−${economy.spent}`;
+      const specialSpending = simulation.extraSpending();
+      get("receipt-purchases").textContent =
+        `−${economy.spent - specialSpending.upgrades - specialSpending.terrain}`;
+      get("receipt-upgrade-row").hidden = specialSpending.upgrades === 0;
+      get("receipt-terrain-row").hidden = specialSpending.terrain === 0;
+      get("receipt-upgrades").textContent = `−${specialSpending.upgrades}`;
+      get("receipt-terrain").textContent = `−${specialSpending.terrain}`;
+      get("receipt-sources").querySelector("caption")!.textContent =
+        `Started with ${simulation.startingCredits}.`;
       get("receipt-balance").textContent = String(state.credits);
       const rows = get<HTMLTableSectionElement>("tactical-rows");
       rows.replaceChildren();
@@ -774,7 +784,7 @@ function render(state: Snapshot): void {
         title.textContent = TOWERS[entry.kind].name;
         tr.append(title);
         for (const value of [
-          entry.deployed, entry.lost,
+          entry.deployed, entry.spent, entry.lost, entry.salvaged,
           entry.effectiveDamage.toFixed(1), entry.armoredDamage.toFixed(1),
           entry.finishingBlows, entry.income,
         ]) {
@@ -787,7 +797,7 @@ function render(state: Snapshot): void {
       if (!rows.childElementCount) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
-        td.colSpan = 7;
+        td.colSpan = 9;
         td.textContent = "No defenders deployed.";
         tr.append(td);
         rows.append(tr);
