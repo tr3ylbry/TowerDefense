@@ -18,6 +18,8 @@ import type { Difficulty } from "./challenges";
 import { EARLY_WAVE_LEAD, earlyWaveReward, spawnWarnings } from "./waves";
 import type { SpawnWarning } from "./waves";
 import { canAimForward, HIT_RADIUS, MUZZLE_OFFSET } from "./combat";
+import { upgradeFor, upgradesFor } from "./upgrades";
+import type { UpgradeId } from "./upgrades";
 
 export type Phase = "ready" | "playing" | "paused" | "won" | "lost";
 export interface Tower {
@@ -30,6 +32,7 @@ export interface Tower {
   incomeClock: number;
   windup: number;
   lastHitAt: number;
+  upgrade?: UpgradeId;
 }
 export interface Enemy {
   id: number;
@@ -50,6 +53,7 @@ export interface Projectile {
   x: number;
   previousX: number;
   damage: number;
+  armorPierce?: number;
 }
 export interface NextWave {
   number: number;
@@ -130,6 +134,7 @@ export type GameEvent = {
     | "wave-called"
     | "terrain"
     | "boss-slam"
+    | "upgraded"
     | "defender-hit"
     | "defender-lost"
     | "aim"
@@ -519,6 +524,26 @@ export class Simulation {
     };
   }
 
+  /** Choose one tactical branch per deployed Astro Joe or Augie. No second purchase. */
+  upgrade(row: number, col: number, choice: UpgradeId): ActionResult {
+    if (this.phase !== "playing")
+      return { ok: false, message: "Resume the mission to upgrade." };
+    if (!this.validCell(row, col))
+      return { ok: false, message: "Choose a deployed defender." };
+    const tower = this.towers.find((item) => item.row === row && item.col === col);
+    if (!tower) return { ok: false, message: "No defender is deployed there." };
+    const definition = upgradeFor(tower.kind, choice);
+    if (!definition) return { ok: false, message: "That upgrade is not available to this defender." };
+    if (tower.upgrade) return { ok: false, message: "This defender already has a specialization." };
+    if (this.credits < definition.cost)
+      return { ok: false, message: `Need ${definition.cost - this.credits} more credits for ${definition.name}.` };
+    this.credits -= definition.cost;
+    this.economy.spent += definition.cost;
+    tower.upgrade = definition.id;
+    this.events.push({ type: "upgraded", row, x: col + 0.5, entityId: tower.id, kind: tower.kind });
+    return { ok: true, message: `${TOWERS[tower.kind].name} specialized: ${definition.name} for ${definition.cost} credits.` };
+  }
+
   remove(row: number, col: number): ActionResult {
     if (this.phase !== "playing")
       return { ok: false, message: "Resume the mission to salvage." };
@@ -596,7 +621,7 @@ export class Simulation {
     const rawDamage = damageAgainstArmor(
       projectile.damage,
       ENEMIES[enemy.kind].armor,
-      TOWERS[projectile.kind].armorPierce,
+      projectile.armorPierce ?? TOWERS[projectile.kind].armorPierce,
     ) * (this.isShielded(enemy) ? 0.75 : 1);
     if (enemy.health > 0) {
       const effective = Math.min(enemy.health, rawDamage);
@@ -644,6 +669,7 @@ export class Simulation {
 
     for (const tower of this.towers) {
       const definition = TOWERS[tower.kind];
+      const upgrade = tower.upgrade ? upgradeFor(tower.kind, tower.upgrade) : undefined;
       if (definition.income) {
         tower.incomeClock += STEP;
         if (tower.incomeClock >= definition.incomeInterval - 1e-9) {
@@ -681,7 +707,8 @@ export class Simulation {
               row: tower.row,
               x,
               previousX: x,
-              damage: definition.damage,
+              damage: upgrade?.damage ?? definition.damage,
+              ...(upgrade ? { armorPierce: upgrade.armorPierce } : {}),
             });
           });
           this.events.push({
@@ -693,7 +720,7 @@ export class Simulation {
           });
         }
       } else if (definition.damage && tower.cooldown < 1e-9 && hasTarget) {
-        tower.cooldown = definition.cooldown;
+        tower.cooldown = upgrade?.cooldown ?? definition.cooldown;
         tower.windup = definition.windup;
         this.events.push({
           type: "aim",
@@ -740,7 +767,7 @@ export class Simulation {
           armored: ENEMIES[target.kind].armor > 0,
           resisted:
             ENEMIES[target.kind].armor *
-              (1 - TOWERS[projectile.kind].armorPierce) >=
+              (1 - (projectile.armorPierce ?? TOWERS[projectile.kind].armorPierce)) >=
             0.5 || this.isShielded(target),
           radius,
           amount: primaryDamage,
