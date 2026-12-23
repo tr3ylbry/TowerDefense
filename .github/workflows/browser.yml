@@ -90,6 +90,14 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.tier != 'docs'
     runs-on: ubuntu-latest
+    # Playwright 1.64.1 Noble. Update with web/package-lock.json.
+    container: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+    defaults:
+      run:
+        shell: bash
+        working-directory: web
+    env:
+      ENGINE: ${{ matrix.browser }}
     timeout-minutes: ${{ needs.prepare.outputs.tier == 'full' && 35 || 18 }}
     strategy:
       fail-fast: false
@@ -111,12 +119,29 @@ jobs:
       - name: Check build revision
         if: matrix.build == 'release'
         run: node -e "require('node:assert/strict').equal(require('./dist-release/build-info.json').sourceRevision, process.env.GITHUB_SHA)"
-      - name: Install browser and system libraries
-        timeout-minutes: 8
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Check browser image against locked Playwright
+        run: |
+          node -e "
+            const image = JSON.parse(require('node:fs').readFileSync('/ms-playwright/.docker-info', 'utf8'))
+            const version = require('@playwright/test/package.json').version
+            if (image.driverVersion !== version)
+              throw Error('Update the browser image and digest in browser.yml for Playwright ' + version)
+          "
+      - name: Install virtual audio packages
+        timeout-minutes: 3
+        run: |
+          opts=(-o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          apt-get "${opts[@]}" update
+          DEBIAN_FRONTEND=noninteractive apt-get "${opts[@]}" install --no-install-recommends -y pulseaudio pulseaudio-utils
       - name: Start virtual audio
         run: |
-          sudo apt-get -o Acquire::Retries=2 install --no-install-recommends -y pulseaudio
+          # PulseAudio and Firefox need a home owned by the container user.
+          HOME=$(mktemp -d)
+          export HOME PULSE_RUNTIME_PATH="$HOME/runtime" PULSE_STATE_PATH="$HOME/state" PULSE_COOKIE="$HOME/cookie"
+          mkdir -m 700 "$PULSE_RUNTIME_PATH" "$PULSE_STATE_PATH"
+          echo "HOME=$HOME" >> "$GITHUB_ENV"
+          echo "PULSE_RUNTIME_PATH=$PULSE_RUNTIME_PATH" >> "$GITHUB_ENV"
+          echo "PULSE_COOKIE=$PULSE_COOKIE" >> "$GITHUB_ENV"
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=ava_test_audio rate=48000 channels=2
           pactl set-default-sink ava_test_audio
@@ -137,7 +162,7 @@ jobs:
           esac
           config=playwright.config.ts
           if [[ "$BUILD" == release ]]; then config=playwright.release.config.ts; fi
-          npx playwright test --config="$config" --project=${{ matrix.browser }} --grep "$pattern" --reporter=line,json
+          npx playwright test --config="$config" --project="$ENGINE" --grep "$pattern" --reporter=line,json
       - name: Summarize slow scenarios
         if: always() && hashFiles('web/browser.json') != ''
         run: node scripts/ci/summary.mjs browser.json
