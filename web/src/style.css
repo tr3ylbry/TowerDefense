@@ -58,13 +58,13 @@ button {
   top: 8px;
   left: 8px;
   z-index: 1000;
-  transform: translateY(-160%);
+  clip-path: inset(50%);
   background: var(--cream);
   color: #101b25;
   padding: 12px;
 }
 .skip-link:focus {
-  transform: none;
+  clip-path: none;
 }
 .site-header {
   height: 105px;
@@ -2995,17 +2995,22 @@ body:has(#overlay[hidden]) .labs-return {
 }
 @media (max-width: 700px) {
   .crew-panel:has(#crew-pager:not([hidden])) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0 6px;
     align-items: center;
   }
   .crew-heading {
-    grid-column: 1;
+    flex: 1 0 90px;
     flex-direction: column;
     align-items: start;
     gap: 3px;
     margin-bottom: 0;
+  }
+  /* Wrap the whole pager when zoom leaves too little room for supply text. */
+  #crew-pager {
+    flex: 1 0 194px;
+    max-width: 100%;
   }
   .crew-heading > #supply-status {
     line-height: 1.25;
@@ -3013,7 +3018,7 @@ body:has(#overlay[hidden]) .labs-return {
   }
   .crew-panel .crew-list,
   .crew-panel .crew-details {
-    grid-column: 1 / -1;
+    flex: 0 0 100%;
     min-width: 0;
   }
   .crew-panel .crew-list {
@@ -3029,7 +3034,7 @@ body:has(#overlay[hidden]) .labs-return {
   font: 12px var(--mono);
 }
 #crew-pager button {
-  width: 44px;
+  flex: 0 0 44px;
   height: 44px;
   border: 1px solid #688480;
   border-radius: 8px;

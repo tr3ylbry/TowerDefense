@@ -29,6 +29,8 @@ Labs review at `c8890bbc4c280459955da5dfc9c1f003b838d2d0` pins RC.2. Keep that p
 
 Local checks passed 267 rule tests, strict TypeScript, both builds, 36 parity comparisons, four animation tooling tests, 248 illustrated poses and 419 historical frames. The release audit found 41 files and excluded all 67 historical school rasters. Thirty targeted Chromium/WebKit regressions passed, plus ten configured release checks covering paging, upgrades, return navigation and field keys. The complete matrix includes 95 full and 81 Expedition-only checks per engine. Use the PR checks for the exact revision and outcome.
 
+Visual review covered 1280×800, 768×1024, 390×844, 667×375, reduced motion, combat frames and enlarged text. At 320 px with 150% zoom, the first pager layout covered supply text. The pager now wraps as a unit and a regression checks the heading and button bounds. All 32 focused layout and interaction checks passed after the wrap change. Landscape keeps six lanes visible together and scrolls to the crew. These are browser viewports, not device observations.
+
 The [675 deterministic runs](../reports/expedition-1.2/research/tactical-balance.json) reproduced 479 wins, 196 losses, 2,424 upgrades and 603 field activations. Every mission variant had a winning policy. Piercing and mixed each won 225/225, cheap-once won 29/225. Strong defenses can bypass boss attacks, so retain the dedicated encounter tests. This suggests a balance question for human testing. Normal rules and saves are unchanged.
 
 Before publication, complete the [owner checklist](RELEASE_FINALIZATION.md#owner-checklist), first-time playtests, physical phone and spoken screen-reader checks. Approve the exact game scope, media, rights, host and navigation separately.

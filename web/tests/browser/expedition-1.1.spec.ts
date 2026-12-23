@@ -171,6 +171,17 @@ for (const viewport of [{width:320,height:568},{width:768,height:1024}])
     await page.addStyleTag({content:'html { zoom: 1.5; } :root { font-family: Verdana, sans-serif; }'});
     await page.locator('#start').click();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    if (viewport.width <= 700) {
+      const heading = (await page.locator('.crew-heading').boundingBox())!;
+      const pager = (await page.locator('#crew-pager').boundingBox())!;
+      expect(pager.y >= heading.y + heading.height - 1 ||
+        pager.x >= heading.x + heading.width - 1).toBe(true);
+      for (const id of ['#crew-prev', '#crew-next']) {
+        const target = (await page.locator(id).boundingBox())!;
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+      }
+    }
     for(const selector of viewport.width<=700?['#salvage','#field-zoom']:['#salvage']) {
       await page.locator(selector).scrollIntoViewIfNeeded();
       await expect(page.locator(selector)).toBeInViewport();
