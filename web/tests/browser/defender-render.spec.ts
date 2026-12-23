@@ -74,6 +74,7 @@ test("defender articulation render fixture preserves joints through fire, pause,
   // integrated Bridge contact test, and retain the historical armor label.
   await page.evaluate(() => { window.tacticalLab.pause(); window.tacticalLab.hit(false); window.tacticalLab.hit(true); });
   await expect.poll(() => page.evaluate(() => window.tacticalLab.inspect().resistanceLabels.sort())).toEqual(["PLATED", "SHELTERED"]);
+  await page.locator("#field").screenshot({path: info.outputPath("resistance-feedback.png")});
   expect(errors).toEqual([]);
   await page.evaluate(() => window.tacticalLab.destroy());
   await expect(page.locator("canvas")).toHaveCount(0);

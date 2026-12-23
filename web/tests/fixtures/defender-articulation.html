@@ -35,7 +35,7 @@ window.tacticalLab={
   const scene=engine.scene.getScene('Battlefield');
   const sprites=scene.children.list;
   return {elapsed:sim.snapshot().elapsed,textures:engine.textures.getTextureKeys().filter(k=>k.includes('-rig-')).sort(),
-   resistanceLabels:sprites.filter(s=>['PLATED','SHELTERED'].includes(s.text)).map(s=>s.text),
+   resistanceLabels:sprites.flatMap(s=>s.list??[s]).filter(s=>['PLATED','SHELTERED'].includes(s.text)).map(s=>s.text),
    original:sprites.filter(s=>s.texture?.key==='tars-fire').map(s=>({key:s.texture.key,timeScale:s.anims.timeScale,duration:s.anims.currentAnim?.duration})),
    bodies:sprites.filter(s=>s.texture?.key.endsWith('-rig-body')).map(s=>({key:s.texture.key,x:s.x,y:s.y,width:s.displayWidth,height:s.displayHeight,originY:s.originY})),
    arms:sprites.filter(s=>s.texture?.key.endsWith('-rig-weapon')).map(s=>({key:s.texture.key,x:s.x,y:s.y,width:s.displayWidth,height:s.displayHeight,angle:s.angle})),
