@@ -2991,3 +2991,56 @@ dialog li {
 .field-actions #salvage { min-height: 44px; padding: 6px 9px; margin: 0; white-space: nowrap; font-size: 11px; }
 .field-actions #field-zoom { min-height: 44px; }
 @media (max-width: 700px) { .field-actions #salvage kbd { display: none; } }
+
+/* Optional post-mission tactical accounting; scrolls without clipping phone controls. */
+#tactical-report {
+  margin-top: 8px;
+  border: 1px solid #8ecbb94d;
+  border-radius: 10px;
+  background: #0a2330;
+  color: #e2f5ec;
+}
+#tactical-report > summary {
+  cursor: pointer;
+  padding: 11px 14px;
+  font-weight: 650;
+  letter-spacing: 0.025em;
+}
+#tactical-report > summary:focus-visible {
+  outline: 2px solid #a1eacb;
+  outline-offset: 3px;
+}
+.tactical-scroller {
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 0 12px 8px;
+  scrollbar-gutter: stable;
+}
+.tactical-table {
+  width: 100%;
+  min-width: 615px;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #d5e6df;
+}
+.tactical-table caption {
+  caption-side: bottom;
+  padding-top: 10px;
+  text-align: left;
+  line-height: 1.5;
+  color: #bdd3cc;
+}
+.tactical-table th, .tactical-table td {
+  border-bottom: 1px solid #8ecbb929;
+  padding: 8px 6px;
+  text-align: right;
+}
+.tactical-table th:first-child {
+  text-align: left;
+  min-width: 110px;
+}
+.tactical-table thead th {
+  font-weight: 600;
+  color: #a1eacb;
+}
