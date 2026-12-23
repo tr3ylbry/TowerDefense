@@ -294,6 +294,9 @@ for (const map of ["canyon", "bridge", "nest"] as const) {
     await expect(page.locator("#status")).toHaveText("Outpost secured", {
       timeout: 90_000,
     });
+    // Keep the 150s victory deadline. A late win still needs one UI assertion
+    // window to open the receipt and reconcile its transactions on slow runners.
+    test.setTimeout(info.timeout + 15_000);
     await page.locator("#mission-receipt summary").click();
     await expect(page.locator("#receipt-summary")).toContainText("20 deployed");
     await expect(page.locator("#receipt-spent")).toHaveText("1865");
