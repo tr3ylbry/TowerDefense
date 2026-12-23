@@ -455,6 +455,20 @@ export function mountBattlefield(options: Options): Battlefield {
 
     private renderEntities(state: Snapshot, moving: boolean): void {
       this.bars.clear();
+      const fieldTool = simulation.environmentAction();
+      if (fieldTool && fieldTool.activeFor > 0) {
+        if (state.mission === "bridge-under-siege") {
+          // Visible bridge-field barrier; actual movement reduction comes only from Simulation.
+          this.bars.lineStyle(3, 0xa6e9e2, 0.55)
+            .lineBetween(worldX(4.4), worldY(0) - 37, worldX(4.4), worldY(ROWS - 1) + 37);
+        } else if (state.mission === "heart-of-the-swarm") {
+          for (let row = 0; row < ROWS; row++)
+            for (let col = 0; col < COLS; col++)
+              if (isBlocked(state.map, row, col))
+                this.bars.lineStyle(2, 0xb9a5e9, 0.65)
+                  .strokeCircle(worldX(col + 0.5), worldY(row), 18);
+        }
+      }
       for (const threat of laneThreats(state)) {
         if (!threat.passed) continue;
         const x = worldX(threat.enemy.x),
