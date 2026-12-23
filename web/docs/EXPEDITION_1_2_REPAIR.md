@@ -51,7 +51,11 @@ Release verification retains its runtime allowlist, source/provenance chains, 24
 
 ## Validation plan and evidence
 
-The final suite contains **262 rule tests**, **88 full browser scenarios per engine (264 checks)** and **72 Expedition-only scenarios per engine (216 checks)**: **480 required browser checks**, plus types, both builds, integrity/provenance, animation preservation, parity and extracted-archive smoke. Tests retain their existing timeouts. The new natural boss encounter has its own bounded 150-second budget for an actual mission; it does not change an existing timeout.
+The suite contains **262 rule tests**, **89 full browser scenarios per engine (267 checks)** and **73 Expedition-only scenarios per engine (219 checks)**. The **486 required browser checks** complement types, both builds, integrity/provenance, animation preservation, parity and extracted-archive smoke. Tests retain their existing timeouts. The natural boss encounter has its own bounded 150-second budget for an actual mission.
+
+The [WebKit trace on `6cc75a3`](https://github.com/tr3ylbry/TowerDefense/actions/runs/51254218191/job/158320629261) exposed a second firing-help race. The offer expired between hover and mouse-down, before pointer capture could start. The compact wave panel shrank by about 86 pixels, leaving the mouse over the explanation text. While passed-fire advice is visible, the panel now retains its measured minimum height when the offer ends. The reservation clears on resize, the next offer or dismissal of the warning.
+
+The new regression waits for natural expiry with the pointer already aimed at the summary, then presses and releases without retargeting. It failed on the previous layout in WebKit. Both this case and the existing held-pointer and keyboard sequence passed twice each locally in WebKit and Chromium after the fix. Earlier 480-check results describe the previous suite.
 
 Local exploration initially used two workers and timed out in seven old scenarios under concurrent rendering. Those incomplete-run records are diagnostic, not a passing matrix. All 15 focused Chromium scenarios then passed serially with the original assertions/timeouts. The production-renderer fixture and the three upgraded Augie layouts passed focused checks. The natural Nest warning/pause/slam encounter passed in Chromium. The added Combat Analysis assertions require keyboard disclosure, one retained defender row, bounded report width, horizontal keyboard scrolling and reachable result controls across three layouts.
 

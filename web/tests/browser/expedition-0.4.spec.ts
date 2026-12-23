@@ -142,6 +142,30 @@ test("late legal deployment explains passed direct fire, supports rescue, and cl
   await expect(page.locator("#direction-help")).not.toHaveAttribute("open", "");
 });
 
+test("compact firing help stays under the pointer when the early-call window expires", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator("#start").click();
+  await page.locator("#speed").click();
+  const call = page.locator("#call-wave");
+  await expect(call).toBeEnabled();
+  await page.locator("#speed").click();
+  // The first scout in First Contact has already passed the last tile.
+  await page.getByRole("gridcell", { name: "Lane 3, tile 9, empty", exact: true }).click();
+  const summary = page.locator("#direction-help summary");
+  await summary.hover();
+  await expect(call).toBeEnabled();
+  await expect(page.locator("#direction-help")).toHaveAttribute("open", "");
+
+  // Let the offer expire naturally between hover and press. A locator click
+  // would move the mouse again and conceal a disappearing click target.
+  await expect(call).toBeDisabled();
+  await expect(page.locator("#wave-risk")).toHaveText("The next wave is already arriving soon.");
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page.locator("#direction-help")).not.toHaveAttribute("open", "");
+});
+
 test("Nest advertises paired relays before an optional early call", async ({
   page,
 }) => {
