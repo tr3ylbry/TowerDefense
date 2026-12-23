@@ -89,3 +89,5 @@ Approximate mean seconds between consecutive single-worker test headers in that 
 | Campaign reset | 33 |
 | Live breach and replay | 30 |
 | Phone navigation / desktop wave controls / landscape wave controls | 28 / 28 / 28 |
+
+The [first regression run](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51394659931) passed 225 cases in 8m25s, including 64 seconds of preparation. Total job occupancy was 2,098 seconds (35.0 minutes). The slowest browser job took 6m54s. Browser installation still varied from 23 to 190 seconds. The three production artifact downloads took five seconds combined. Compared with the earlier complete PR, this smaller tier saved 174.3 runner-minutes. It does not measure a speedup of the same 528 cases. Check the [implementation PR](https://github.com/tr3ylbry/astronauts-vs-aliens/pull/10) for the full run on the reviewed revision.
