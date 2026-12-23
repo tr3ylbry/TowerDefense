@@ -219,7 +219,7 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
   expect((await read()).slammed).toBe(true);
 });
 
-test("authored Bridge field costs credits, recharges in game time and pauses", async ({ page }) => {
+async function openBridge(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
     localStorage.setItem("ava-campaign", JSON.stringify({
       version: 1,
@@ -229,6 +229,22 @@ test("authored Bridge field costs credits, recharges in game time and pauses", a
     }));
   });
   await openMission(page, "bridge-under-siege");
+}
+
+test("only unmodified G on a focused tile activates the Bridge field", async ({ page }) => {
+  await openBridge(page);
+  const tile = page.getByRole("gridcell").first();
+  await page.locator("#speed").press("g");
+  await tile.press("Shift+g");
+  await expect(page.locator("#terrain-action")).toBeEnabled();
+  await tile.press("g");
+  await expect(page.locator("#terrain-action")).toBeDisabled();
+  await expect(page.locator("#credits")).toHaveText("175");
+  await expect(tile).toBeFocused();
+});
+
+test("authored Bridge field costs credits, recharges in game time and pauses", async ({ page }) => {
+  await openBridge(page);
   await expect(page.locator("#terrain-action")).toBeVisible();
   await expect(page.locator("#terrain-action")).toBeEnabled();
   await page.locator("#terrain-action").click();

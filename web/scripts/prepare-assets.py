@@ -254,7 +254,7 @@ def main() -> None:
         "provenance": {
             "collection": "Original Astronauts VS Aliens school project",
             "sourceRoot": "assets",
-            "originalRepository": "https://github.com/tr3ylbry/TowerDefense",
+            "originalRepository": "https://github.com/tr3ylbry/astronauts-vs-aliens",
             "assetCopyright": "Authorship and licenses of individual graphics are not documented in the original repository.",
             "derivation": "Resized and repacked from the original collection; no external assets added.",
         },

@@ -6,10 +6,10 @@
 
 | Revision | What it contains | Evidence |
 | --- | --- | --- |
-| [Expedition 1.1 / RC.2](https://github.com/tr3ylbry/TowerDefense/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) | Original release scope with Augie and optional First Contact Hard | [Finalization report](RELEASE_FINALIZATION.md) and [November checks](#november-10-verification) |
-| [Expedition 1.2 integration](https://github.com/tr3ylbry/TowerDefense/tree/3c14dc66b09bb14316ebc079a528f28d5ec2d62c) | [Tactical expansion](EXPEDITION_1_2.md), labeled `prototype-1.2` | [Post-merge run #68](https://github.com/tr3ylbry/TowerDefense/actions/runs/51272874517) passed 262 rule tests and 486 browser checks across Chromium, Firefox and WebKit. [Repair notes](EXPEDITION_1_2_REPAIR.md) explain the regressions. |
+| [Expedition 1.1 / RC.2](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) | Original release scope with Augie and optional First Contact Hard | [Finalization report](RELEASE_FINALIZATION.md) and [November checks](#november-10-verification) |
+| [Expedition 1.2 integration](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/3c14dc66b09bb14316ebc079a528f28d5ec2d62c) | [Tactical expansion](EXPEDITION_1_2.md), labeled `prototype-1.2` | [Post-merge run #68](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51272874517) passed 262 rule tests and 486 browser checks across Chromium, Firefox and WebKit. [Repair notes](EXPEDITION_1_2_REPAIR.md) explain the regressions. |
 
-Building [modernization](https://github.com/tr3ylbry/TowerDefense/tree/modernization) includes the tactical features in both configurations. Choosing Expedition-only changes the artwork and distribution inventory. To evaluate RC.2, use its preserved archive or build the pinned revision separately. Keep the RC.1 and RC.2 receipts with their original artifacts.
+Building [modernization](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/modernization) includes the tactical features in both configurations. Choosing Expedition-only changes the artwork and distribution inventory. To evaluate RC.2, use its preserved archive or build the pinned revision separately. Keep the RC.1 and RC.2 receipts with their original artifacts.
 
 Use [the Expedition-only build](../README.md#builds-and-packaging) in `web/dist-release/` for release testing. The comparison build in `web/dist/` retains historical school art. Keep the repository, Java coursework and source-resolution art out of the hosted site.
 

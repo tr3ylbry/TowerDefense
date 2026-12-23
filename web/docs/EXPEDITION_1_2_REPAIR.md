@@ -2,13 +2,13 @@
 
 ## Integration evidence
 
-[PR #8](https://github.com/tr3ylbry/TowerDefense/pull/8) builds on [RC.2](https://github.com/tr3ylbry/TowerDefense/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586). The [feature guide](EXPEDITION_1_2.md) describes the six changes. This report records the implementation and diagnostic history.
+[PR #8](https://github.com/tr3ylbry/astronauts-vs-aliens/pull/8) builds on [RC.2](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586). The [feature guide](EXPEDITION_1_2.md) describes the six changes. This report records the implementation and diagnostic history.
 
-[Browser run #66](https://github.com/tr3ylbry/TowerDefense/actions/runs/51266068162) passed all 12 jobs on `0bd5371` before the documentation cleanup. Each engine passed 89 full and 73 Expedition-only scenarios. [Run #65](https://github.com/tr3ylbry/TowerDefense/actions/runs/51265932561) was automatically cancelled when the newer PR run arrived. [Branch push runs](https://github.com/tr3ylbry/TowerDefense/actions/workflows/browser.yml?query=branch%3Amodernization+event%3Apush) verify the integrated revision separately.
+[Browser run #66](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51266068162) passed all 12 jobs on `0bd5371` before the documentation cleanup. Each engine passed 89 full and 73 Expedition-only scenarios. [Run #65](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51265932561) was automatically cancelled when the newer PR run arrived. [Branch push runs](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/workflows/browser.yml?query=branch%3Amodernization+event%3Apush) verify the integrated revision separately.
 
 ## Follow-up review of eda0c24
 
-[The first green matrix](https://github.com/tr3ylbry/TowerDefense/actions/runs/51241124514) verified the earlier build. Further edge cases exposed several gaps.
+[The first green matrix](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51241124514) verified the earlier build. Further edge cases exposed several gaps.
 
 - **Blast order and hit feedback.** An explosion that killed a ManHunter could deal 30 or 40 damage to the same sheltered alien depending on array order. Shelter now uses the state immediately before each projectile hits. A subsequent shot sees the escort's death, even in the same simulation tick. When Augie bypasses a Tank's plating, the renderer identifies shelter as the source of resistance. Tests cover both enemy orders, following fire, damage totals, kills and rendered labels.
 - **Timing.** Rounding every Rapid Penetrator cycle up to a 50 ms tick made the advertised 0.58 s interval 0.60 s. Carrying fractional time during continuous fire gives five intervals in 2.90 s. Idle guns cannot accumulate shots. Field tools now count integer ticks from activation, so the Bridge slow ends after exactly 120 movement steps and the cooldown ends after 460. The button refreshes at its own countdown boundaries even when the player activates it between whole seconds.
@@ -53,16 +53,16 @@ Release verification retains its runtime allowlist, source/provenance chains, 24
 
 The suite contains **262 rule tests**, **89 full browser scenarios per engine (267 checks)** and **73 Expedition-only scenarios per engine (219 checks)**. The **486 required browser checks** complement types, both builds, integrity/provenance, animation preservation, parity and extracted-archive smoke. Tests retain their existing timeouts. The natural boss encounter has its own bounded 150-second budget for an actual mission.
 
-The [WebKit trace on `6cc75a3`](https://github.com/tr3ylbry/TowerDefense/actions/runs/51254218191/job/158320629261) exposed a second firing-help race. The offer expired between hover and mouse-down, before pointer capture could start. The compact wave panel shrank by about 86 pixels, leaving the mouse over the explanation text. While passed-fire advice is visible, the panel now retains its measured minimum height when the offer ends. The reservation clears on resize, the next offer or dismissal of the warning.
+The [WebKit trace on `6cc75a3`](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51254218191/job/158320629261) exposed a second firing-help race. The offer expired between hover and mouse-down, before pointer capture could start. The compact wave panel shrank by about 86 pixels, leaving the mouse over the explanation text. While passed-fire advice is visible, the panel now retains its measured minimum height when the offer ends. The reservation clears on resize, the next offer or dismissal of the warning.
 
 The new regression waits for natural expiry with the pointer already aimed at the summary, then presses and releases without retargeting. It failed on the previous layout in WebKit. Both this case and the existing held-pointer and keyboard sequence passed twice each locally in WebKit and Chromium after the fix. Earlier 480-check results describe the previous suite.
 
 ### Earlier diagnostics
 
-- [Run on `c2fc2a`](https://github.com/tr3ylbry/TowerDefense/actions/runs/51228337229) exposed the compact disclosure race and a boss encounter setup that could leave the barrier behind the approaching boss. The repair table records both changes.
-- [The subsequent boss test](https://github.com/tr3ylbry/TowerDefense/actions/runs/51236661781) missed an 832 ms warning between remote reads. A browser observer now activates Pause as soon as the visible warning appears. The test requires the paused status, a 900 ms freeze without a strike, the warning image, keyboard resume and the eventual slam.
+- [Run on `c2fc2a`](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51228337229) exposed the compact disclosure race and a boss encounter setup that could leave the barrier behind the approaching boss. The repair table records both changes.
+- [The subsequent boss test](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51236661781) missed an 832 ms warning between remote reads. A browser observer now activates Pause as soon as the visible warning appears. The test requires the paused status, a 900 ms freeze without a strike, the warning image, keyboard resume and the eventual slam.
 - A local Firefox profile error prevented startup on macOS. The independent Firefox run used Linux with Playwright 1.64.1, Node 24, Pillow and virtual audio. On macOS, `AVA_TEST_NATIVE_GPU=1` selects Metal for headless Chromium. CI keeps its standard launch settings.
-- [Run on `2e13b77`](https://github.com/tr3ylbry/TowerDefense/actions/runs/51248069625) passed all 480 checks in the earlier suite. The private ZIP and independent production results in PR #8 apply only to that revision. Verification of a later commit does not relabel that archive.
+- [Run on `2e13b77`](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51248069625) passed all 480 checks in the earlier suite. The private ZIP and independent production results in PR #8 apply only to that revision. Verification of a later commit does not relabel that archive.
 
 ### Visual review and reproduction
 

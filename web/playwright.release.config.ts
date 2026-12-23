@@ -26,6 +26,6 @@ export default defineConfig(full, {
   use: { baseURL: process.env.AVA_TEST_URL ?? "http://127.0.0.1:4181" },
   webServer: process.env.AVA_TEST_URL ? undefined : {
     command: "npm run preview:release -- --port 4181 --strictPort",
-    url: "http://127.0.0.1:4181", reuseExistingServer: !process.env.CI,
+    url: "http://127.0.0.1:4181", reuseExistingServer: false,
   },
 });

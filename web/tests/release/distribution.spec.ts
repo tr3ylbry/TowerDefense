@@ -15,6 +15,8 @@ for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:84
     await page.goto('/'); await expect(page.locator('#start')).toBeEnabled();
     const build=await (await page.request.get('/build-info.json')).json();
     expect(build.distribution).toBe(`expedition-only-${candidate.identifier}`);
+    expect(build.base).toBe('./');
+    expect(build.labsReturnUrl).toBe(process.env.AVA_LABS_RETURN_URL || null);
     expect(build.dirtyAtBuild).toBe(false);
     expect(build.sourceRevision).toMatch(/^[a-f0-9]{40}$/);
     await expect(page.locator('#art-toggle')).toHaveCount(0);

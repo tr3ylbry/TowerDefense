@@ -18,9 +18,11 @@ Open the local URL printed by Vite. See the [browser guide](web/README.md) for c
 
 ### Project status
 
-- [`modernization`](https://github.com/tr3ylbry/TowerDefense/tree/modernization) is the browser development branch. [Verification notes](web/docs/EXPEDITION_1_2_REPAIR.md) cover the prototype and its regression tests.
-- The [RC.2 baseline](https://github.com/tr3ylbry/TowerDefense/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) remains available separately. Public distribution requires [owner approval and external validation](web/docs/RELEASE_FINALIZATION.md#owner-checklist).
-- Trey Bryant maintains this independent continuation. The [school-project-2019 tag](https://github.com/tr3ylbry/TowerDefense/tree/school-project-2019) and [master branch](https://github.com/tr3ylbry/TowerDefense/tree/master) preserve the original project. [Asset credits](web/ASSET_CREDITS.md) document both editions.
+This is the [canonical game repository](web/docs/REPOSITORY_CONSOLIDATION.md). Develop, test and package the game here. Treydmark Labs presents approved builds and case studies.
+
+- [`modernization`](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/modernization) is the browser development branch. [Verification notes](web/docs/EXPEDITION_1_2_REPAIR.md) cover the prototype and its regression tests.
+- The [RC.2 baseline](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) remains available separately. Public distribution requires [owner approval and external validation](web/docs/RELEASE_FINALIZATION.md#owner-checklist).
+- Trey Bryant maintains this independent continuation. The [school-project-2019 tag](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/school-project-2019) and [master branch](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/master) preserve the original project. [Asset credits](web/ASSET_CREDITS.md) document both editions.
 
 ## Original Java edition
 
