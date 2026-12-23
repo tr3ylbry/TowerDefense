@@ -4,7 +4,7 @@ import { releaseFiles } from "../../scripts/release/assets";
 import { observeMusic, readMusic } from "../browser/music-probe";
 
 for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:844,height:390}]) {
-  test(`release resources, semantics and left aligned controls at ${viewport.width}x${viewport.height}`,async({page},info)=>{
+  test(`release resources, semantics and left aligned controls at ${viewport.width}x${viewport.height}`, { tag: ["@regression", "@distribution"] }, async({page},info)=>{
     test.setTimeout(90_000);
     await page.setViewportSize(viewport);
     await page.emulateMedia({reducedMotion:'no-preference'});
@@ -100,7 +100,7 @@ for (const viewport of [{width:1280,height:900},{width:390,height:844},{width:84
   });
 }
 
-test('release projectile loading failure retries without historical fallback or missing controls',async({page})=>{
+test('release projectile loading failure retries without historical fallback or missing controls', { tag: ["@regression", "@distribution"] }, async({page})=>{
   let fail=true; const paths:string[]=[];
   page.on('request',r=>paths.push(new URL(r.url()).pathname));
   await page.route('**/art/expedition/projectiles/zeus.svg',route=>fail?route.abort():route.continue());
@@ -112,7 +112,7 @@ test('release projectile loading failure retries without historical fallback or 
   expect(paths.some(p=>/^\/art\/projectile-/.test(p))).toBe(false);
 });
 
-test('release music and FX controls retain separate off/default states and single-source playback',async({page})=>{
+test('release music and FX controls retain separate off/default states and single-source playback', { tag: ["@regression", "@distribution"] }, async({page})=>{
   await observeMusic(page);await page.goto('/');await expect(page.locator('#start')).toBeEnabled();
   await expect(page.locator('#sound-toggle')).toHaveAttribute('aria-pressed','false');
   await expect(page.locator('#music-toggle')).toHaveAttribute('aria-pressed','false');
