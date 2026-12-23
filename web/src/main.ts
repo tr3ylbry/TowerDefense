@@ -1353,6 +1353,10 @@ async function initialize(): Promise<void> {
           audio.play("income");
         else if (event.type === "defender-lost" && event.kind)
           announce(`${TOWERS[event.kind].name} lost in lane ${event.row + 1}.`);
+        else if (event.type === "boss-warning")
+          announce(`Gargantua charging a cross-lane slam in lane ${event.row + 1}. Protect adjacent lanes.`);
+        else if (event.type === "boss-slam")
+          announce(`Gargantua slammed defenders near lane ${event.row + 1}.`);
         else if (event.type === "breach") {
           audio.play("breach");
           const state = simulation.snapshot();
