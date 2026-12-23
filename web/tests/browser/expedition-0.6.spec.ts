@@ -170,6 +170,14 @@ test("public-control expedition completes all six missions, persists stars, repl
     expect(
       transactions.reduce((n, v) => n + Number(v.replace("−", "-")), 230),
     ).toBe(Number(await page.locator("#receipt-balance").innerText()));
+    if (index === 0) {
+      await expect(page.locator("#tactical-report")).toBeVisible();
+      await page.locator("#tactical-report summary").click();
+      const reportRows = page.locator("#tactical-rows tr");
+      await expect(reportRows).not.toHaveCount(0);
+      const damage = await reportRows.locator("td:nth-child(4)").allTextContents();
+      expect(damage.some((value) => Number(value) > 0)).toBe(true);
+    }
     await page.screenshot({
       path: info.outputPath(`${id}-victory.png`),
       fullPage: true,
