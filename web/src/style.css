@@ -3044,3 +3044,18 @@ dialog li {
   font-weight: 600;
   color: #a1eacb;
 }
+
+/* New authored terrain tools share the established tactical-control language. */
+#terrain-action[hidden] { display: none !important; }
+#terrain-action {
+  border-color: #b7b9ed;
+  background: #293d53;
+  color: #e6e9ff;
+}
+#terrain-action:not(:disabled):hover { border-color: #d9c7ff; }
+#terrain-action:focus-visible { outline: 2px solid #e5caff; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .wave-control:has(#terrain-action:not([hidden])) { flex-wrap: wrap; }
+  .wave-control:has(#terrain-action:not([hidden])) .wave-copy { flex: 1 1 100%; }
+  .wave-control:has(#terrain-action:not([hidden])) .call-wave { flex: 1 1 130px; }
+}
