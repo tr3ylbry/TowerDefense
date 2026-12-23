@@ -129,6 +129,7 @@ export type GameEvent = {
   type:
     | "wave-called"
     | "terrain"
+    | "boss-slam"
     | "defender-hit"
     | "defender-lost"
     | "aim"
@@ -192,6 +193,7 @@ export class Simulation {
   private lastDamager = new Map<number, TowerKind>();
   private terrainCooldown = 0;
   private terrainActive = 0;
+  private bossStrikes = new Map<number, number>();
   private wave = 0;
   private events: GameEvent[] = [];
 
@@ -347,6 +349,7 @@ export class Simulation {
     this.lastDamager.clear();
     this.terrainCooldown = 0;
     this.terrainActive = 0;
+    this.bossStrikes.clear();
     this.wave = 0;
     this.events = [];
   }
@@ -571,13 +574,30 @@ export class Simulation {
     );
   }
 
+  /** Bridge ManHunters shelter nearby allies from 25% of incoming damage. */
+  isShielded(enemy: Enemy): boolean {
+    return this.mission === "bridge-under-siege" && enemy.kind !== "manhunter" &&
+      this.enemies.some((ally) =>
+        ally.id !== enemy.id && ally.kind === "manhunter" && ally.health > 0 &&
+        ally.row === enemy.row && Math.abs(ally.x - enemy.x) <= 0.9
+      );
+  }
+  /** Show the final mission's third-contact warning before its shockwave. */
+  bossCharging(enemyId: number): boolean {
+    if (this.mission !== "heart-of-the-swarm") return false;
+    const enemy = this.enemies.find((item) => item.id === enemyId);
+    return Boolean(enemy?.kind === "gargantua" && enemy.attacking &&
+      enemy.cooldown > 0 && enemy.cooldown <= 0.35 &&
+      (this.bossStrikes.get(enemyId) ?? 0) % 3 === 2);
+  }
+
   /** Preserve combat health results; account for only actual damage, not overkill. */
-  private damageEnemy(enemy: Enemy, projectile: Projectile): void {
+  private damageEnemy(enemy: Enemy, projectile: Projectile): number {
     const rawDamage = damageAgainstArmor(
       projectile.damage,
       ENEMIES[enemy.kind].armor,
       TOWERS[projectile.kind].armorPierce,
-    );
+    ) * (this.isShielded(enemy) ? 0.75 : 1);
     if (enemy.health > 0) {
       const effective = Math.min(enemy.health, rawDamage);
       const tally = this.defenderStats[projectile.kind];
@@ -586,6 +606,7 @@ export class Simulation {
       this.lastDamager.set(enemy.id, projectile.kind);
     }
     enemy.health -= rawDamage;
+    return rawDamage;
   }
 
   private tick(): void {
@@ -698,14 +719,17 @@ export class Simulation {
         .sort((a, b) => a.x - b.x)[0];
       if (target) {
         const radius = TOWERS[projectile.kind].splashRadius;
+        let primaryDamage = 0;
         if (radius > 0) {
           for (const enemy of this.enemies)
             if (
               enemy.row === projectile.row &&
               Math.abs(enemy.x - target.x) <= radius
-            )
-              this.damageEnemy(enemy, projectile);
-        } else this.damageEnemy(target, projectile);
+            ) {
+              const dealt = this.damageEnemy(enemy, projectile);
+              if (enemy.id === target.id) primaryDamage = dealt;
+            }
+        } else primaryDamage = this.damageEnemy(target, projectile);
         projectile.x = COLS + 2;
         this.events.push({
           type: "hit",
@@ -717,13 +741,9 @@ export class Simulation {
           resisted:
             ENEMIES[target.kind].armor *
               (1 - TOWERS[projectile.kind].armorPierce) >=
-            0.5,
+            0.5 || this.isShielded(target),
           radius,
-          amount: damageAgainstArmor(
-            projectile.damage,
-            ENEMIES[target.kind].armor,
-            TOWERS[projectile.kind].armorPierce,
-          ),
+          amount: primaryDamage,
         });
       } else projectile.x = nextX;
     }
@@ -737,6 +757,7 @@ export class Simulation {
         const last = this.lastDamager.get(enemy.id);
         if (last) this.defenderStats[last].finishingBlows++;
         this.lastDamager.delete(enemy.id);
+        this.bossStrikes.delete(enemy.id);
         this.kills++;
         this.credits += ENEMIES[enemy.kind].reward;
         this.economy.bounties += ENEMIES[enemy.kind].reward;
@@ -785,6 +806,32 @@ export class Simulation {
               kind: blocker.kind,
             });
           }
+          if (this.mission === "heart-of-the-swarm" && enemy.kind === "gargantua") {
+            const strikes = (this.bossStrikes.get(enemy.id) ?? 0) + 1;
+            this.bossStrikes.set(enemy.id, strikes);
+            if (strikes % 3 === 0) {
+              for (const neighbor of this.towers) {
+                if (neighbor.id === blocker.id || neighbor.health <= 0 ||
+                    Math.abs(neighbor.row - enemy.row) !== 1 ||
+                    Math.abs(neighbor.col + 0.5 - enemy.x) > 1.2) continue;
+                neighbor.health -= 45;
+                neighbor.lastHitAt = elapsed;
+                this.events.push({
+                  type: "defender-hit", row: neighbor.row, x: neighbor.col + 0.5,
+                  entityId: neighbor.id, kind: neighbor.kind, amount: 45,
+                });
+                if (neighbor.health <= 0) {
+                  this.economy.losses++;
+                  this.defenderStats[neighbor.kind].lost++;
+                  this.events.push({
+                    type: "defender-lost", row: neighbor.row, x: neighbor.col + 0.5,
+                    entityId: neighbor.id, kind: neighbor.kind,
+                  });
+                }
+              }
+              this.events.push({ type: "boss-slam", row: enemy.row, x: enemy.x, amount: 45 });
+            }
+          }
           enemy.cooldown = definition.cooldown;
         }
       } else enemy.x -= definition.speed * STEP *
@@ -793,6 +840,7 @@ export class Simulation {
         this.integrity--;
         enemy.health = 0;
         this.lastDamager.delete(enemy.id);
+        this.bossStrikes.delete(enemy.id);
         this.events.push({ type: "breach", row: enemy.row, x: 0 });
       }
     }
