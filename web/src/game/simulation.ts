@@ -73,6 +73,26 @@ export interface MissionEconomy {
   losses: number;
   supplyIn: number;
 }
+/** Authoritative aggregated performance, including removed defenders. */
+export interface DefenderCombatStats {
+  kind: TowerKind;
+  deployed: number;
+  lost: number;
+  salvaged: number;
+  effectiveDamage: number;
+  armoredDamage: number;
+  finishingBlows: number;
+  income: number;
+}
+function emptyDefenderStats(): Record<TowerKind, DefenderCombatStats> {
+  const stats = {} as Record<TowerKind, DefenderCombatStats>;
+  for (const kind of Object.keys(TOWERS) as TowerKind[])
+    stats[kind] = {
+      kind, deployed: 0, lost: 0, salvaged: 0,
+      effectiveDamage: 0, armoredDamage: 0, finishingBlows: 0, income: 0,
+    };
+  return stats;
+}
 function emptyEconomy() {
   return {
     supply: 0,
@@ -158,6 +178,8 @@ export class Simulation {
   private nextId = 1;
   private bankClock = 0;
   private economy = emptyEconomy();
+  private defenderStats = emptyDefenderStats();
+  private lastDamager = new Map<number, TowerKind>();
   private wave = 0;
   private events: GameEvent[] = [];
 
@@ -204,6 +226,13 @@ export class Simulation {
         supplyIn: Math.max(0, Math.ceil(5 - this.bankClock - 1e-9)),
       },
     };
+  }
+
+  /** Caller receives copies, never mutable simulation internals. */
+  tacticalReport(): DefenderCombatStats[] {
+    return (Object.keys(TOWERS) as TowerKind[]).map((kind) => ({
+      ...this.defenderStats[kind],
+    }));
   }
 
   start(): void {
@@ -302,6 +331,8 @@ export class Simulation {
     this.spawnIndex = 0;
     this.bankClock = 0;
     this.economy = emptyEconomy();
+    this.defenderStats = emptyDefenderStats();
+    this.lastDamager.clear();
     this.wave = 0;
     this.events = [];
   }
@@ -398,6 +429,7 @@ export class Simulation {
     this.credits -= definition.cost;
     this.economy.spent += definition.cost;
     this.economy.purchases++;
+    this.defenderStats[kind].deployed++;
     this.towers.push({
       id: this.nextId++,
       kind,
@@ -427,6 +459,7 @@ export class Simulation {
     if (index < 0)
       return { ok: false, message: "Choose a deployed defender to salvage." };
     const [tower] = this.towers.splice(index, 1);
+    this.defenderStats[tower.kind].salvaged++;
     const refund = Math.floor(TOWERS[tower.kind].cost * 0.4);
     this.credits += refund;
     this.economy.salvage += refund;
@@ -470,6 +503,23 @@ export class Simulation {
     );
   }
 
+  /** Preserve combat health results; account for only actual damage, not overkill. */
+  private damageEnemy(enemy: Enemy, projectile: Projectile): void {
+    const rawDamage = damageAgainstArmor(
+      projectile.damage,
+      ENEMIES[enemy.kind].armor,
+      TOWERS[projectile.kind].armorPierce,
+    );
+    if (enemy.health > 0) {
+      const effective = Math.min(enemy.health, rawDamage);
+      const tally = this.defenderStats[projectile.kind];
+      tally.effectiveDamage += effective;
+      if (ENEMIES[enemy.kind].armor > 0) tally.armoredDamage += effective;
+      this.lastDamager.set(enemy.id, projectile.kind);
+    }
+    enemy.health -= rawDamage;
+  }
+
   private tick(): void {
     this.ticks++;
     const elapsed = this.ticks * STEP;
@@ -509,6 +559,7 @@ export class Simulation {
           tower.incomeClock -= definition.incomeInterval;
           this.credits += definition.income;
           this.economy.growth += definition.income;
+          this.defenderStats[tower.kind].income += definition.income;
           this.events.push({
             type: "income",
             row: tower.row,
@@ -583,17 +634,8 @@ export class Simulation {
               enemy.row === projectile.row &&
               Math.abs(enemy.x - target.x) <= radius
             )
-              enemy.health -= damageAgainstArmor(
-                projectile.damage,
-                ENEMIES[enemy.kind].armor,
-                TOWERS[projectile.kind].armorPierce,
-              );
-        } else
-          target.health -= damageAgainstArmor(
-            projectile.damage,
-            ENEMIES[target.kind].armor,
-            TOWERS[projectile.kind].armorPierce,
-          );
+              this.damageEnemy(enemy, projectile);
+        } else this.damageEnemy(target, projectile);
         projectile.x = COLS + 2;
         this.events.push({
           type: "hit",
@@ -622,6 +664,9 @@ export class Simulation {
     for (const enemy of this.enemies) {
       enemy.previousX = enemy.x;
       if (enemy.health <= 0) {
+        const last = this.lastDamager.get(enemy.id);
+        if (last) this.defenderStats[last].finishingBlows++;
+        this.lastDamager.delete(enemy.id);
         this.kills++;
         this.credits += ENEMIES[enemy.kind].reward;
         this.economy.bounties += ENEMIES[enemy.kind].reward;
@@ -661,6 +706,7 @@ export class Simulation {
           });
           if (blocker.health <= 0) {
             this.economy.losses++;
+            this.defenderStats[blocker.kind].lost++;
             this.events.push({
               type: "defender-lost",
               row: blocker.row,
@@ -675,6 +721,7 @@ export class Simulation {
       if (enemy.x <= 0) {
         this.integrity--;
         enemy.health = 0;
+        this.lastDamager.delete(enemy.id);
         this.events.push({ type: "breach", row: enemy.row, x: 0 });
       }
     }
