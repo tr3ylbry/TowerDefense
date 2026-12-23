@@ -87,6 +87,11 @@ for (const viewport of [
   await expect(page.locator("#selected-detail")).toContainText("Lane 1, tile 1 · 450 health remaining");
   await expect(page.locator('[data-upgrade="rail"] small')).toHaveText("70 damage every 1.3s");
   await expect(page.locator('[data-upgrade="suppressor"]')).toHaveAccessibleName(/32 damage every 0.58s/);
+  if (viewport.width < 900) {
+    const zoom = page.locator("#field-zoom");
+    await expect(zoom).toBeVisible();
+    expect(await zoom.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+  }
   await page.screenshot({ path: info.outputPath("augie-choices.png") });
   await page.keyboard.press("Escape");
   await expect(deployed).toBeFocused();

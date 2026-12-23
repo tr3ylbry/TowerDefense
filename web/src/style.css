@@ -2995,8 +2995,8 @@ dialog li {
   .focused-play .mission-tools { gap: 2px; }
 }
 .field-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-.field-actions #salvage { min-height: 44px; padding: 6px 9px; margin: 0; white-space: nowrap; font-size: 11px; }
-.field-actions #field-zoom { min-height: 44px; }
+.field-actions #salvage { width: auto; min-height: 44px; padding: 6px 9px; margin: 0; white-space: nowrap; font-size: 11px; }
+.field-actions #field-zoom { flex-shrink: 0; min-height: 44px; }
 @media (max-width: 700px) { .field-actions #salvage kbd { display: none; } }
 
 /* Optional post-mission tactical accounting; scrolls without clipping phone controls. */
