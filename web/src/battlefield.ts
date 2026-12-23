@@ -24,6 +24,7 @@ import type { ArtManifest, ArtStyle, AssetPlan } from "./assets";
 export type { ArtManifest } from "./assets";
 import type { GameEvent, Simulation, Snapshot } from "./game/simulation";
 import { laneThreats } from "./game/threats";
+import { DEFENDER_RIGS, defenderWeaponAngle } from "./game/defender-rig";
 import {
   ALIEN_ANIMATIONS,
   alienPose,
@@ -70,6 +71,7 @@ export function mountBattlefield(options: Options): Battlefield {
   const { simulation, art } = options;
   const initial = assetsFor(art, simulation.snapshot().map, options.artStyle());
   const towerSprites = new Map<number, Phaser.GameObjects.Sprite>();
+  const towerWeaponParts = new Map<number, Phaser.GameObjects.Image>();
   const enemySprites = new Map<number, Phaser.GameObjects.Sprite>();
   const bulletSprites = new Map<number, Phaser.GameObjects.Image>();
   const worldX = (x: number) => FIELD.x + x * FIELD.cellWidth;
@@ -96,6 +98,47 @@ export function mountBattlefield(options: Options): Battlefield {
 
     constructor() {
       super("Battlefield");
+    }
+
+    /** Split painted weapon arms into movable components while preserving source pixels. */
+    private defenderRig(kind: TowerKind, sourceKey: string) {
+      const rig = DEFENDER_RIGS[kind];
+      if (!rig || !this.textures.exists(sourceKey)) return null;
+      const bodyKey = `${sourceKey}-rig-body`;
+      const weaponKey = `${sourceKey}-rig-weapon`;
+      if (!this.textures.exists(bodyKey) || !this.textures.exists(weaponKey)) {
+        const image = this.textures.get(sourceKey).getSourceImage() as CanvasImageSource;
+        const body = document.createElement("canvas");
+        body.width = rig.sourceWidth;
+        body.height = rig.sourceHeight;
+        const bodyCtx = body.getContext("2d");
+        if (!bodyCtx) return null;
+        bodyCtx.drawImage(image, 0, 0, rig.sourceWidth, rig.sourceHeight);
+        const trace = (ctx: CanvasRenderingContext2D) => {
+          ctx.beginPath();
+          rig.polygon.forEach(([x, y], i) => {
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+        };
+        const [left, top, width, height] = rig.partBounds;
+        const weapon = document.createElement("canvas");
+        weapon.width = width;
+        weapon.height = height;
+        const partCtx = weapon.getContext("2d");
+        if (!partCtx) return null;
+        partCtx.translate(-left, -top);
+        trace(partCtx);
+        partCtx.clip();
+        partCtx.drawImage(image, 0, 0, rig.sourceWidth, rig.sourceHeight);
+        bodyCtx.globalCompositeOperation = "destination-out";
+        trace(bodyCtx);
+        bodyCtx.fill();
+        if (!this.textures.exists(bodyKey)) this.textures.addCanvas(bodyKey, body);
+        if (!this.textures.exists(weaponKey)) this.textures.addCanvas(weaponKey, weapon);
+      }
+      return { rig, bodyKey, weaponKey };
     }
 
     private queue(plan: AssetPlan): void {
@@ -488,6 +531,8 @@ export function mountBattlefield(options: Options): Battlefield {
         if (!activeTowers.has(id)) {
           sprite.destroy();
           towerSprites.delete(id);
+          towerWeaponParts.get(id)?.destroy();
+          towerWeaponParts.delete(id);
         }
       for (const tower of state.towers) {
         const definition = TOWERS[tower.kind];
@@ -510,10 +555,11 @@ export function mountBattlefield(options: Options): Battlefield {
           towerSprites.set(tower.id, sprite);
         }
         const prototype = Boolean(artwork);
+        const rig = artwork ? this.defenderRig(tower.kind, artwork.key) : null;
         if (sprite.getData("prototype") !== prototype) {
           sprite.setData("prototype", prototype);
           sprite.anims.stop();
-          if (artwork) sprite.setTexture(artwork.key);
+          if (artwork) sprite.setTexture(rig?.bodyKey ?? artwork.key);
           else {
             sprite.play(`${definition.sprite}-idle`);
             sprite.setDisplaySize(84, 84);
@@ -521,6 +567,12 @@ export function mountBattlefield(options: Options): Battlefield {
         }
         sprite.setOrigin(artwork ? 0.5 : original.originX, artwork?.foot ?? original.originY)
           .setY(worldY(tower.row) + (artwork ? 29 : 0));
+        if (artwork && rig && sprite.texture.key !== rig.bodyKey)
+          sprite.setTexture(rig.bodyKey);
+        if (!artwork || !rig) {
+          towerWeaponParts.get(tower.id)?.destroy();
+          towerWeaponParts.delete(tower.id);
+        }
         const recoil = animate
           ? Math.max(0, (sprite.getData("recoilUntil") ?? 0) - visualTime) /
             0.12
@@ -538,6 +590,29 @@ export function mountBattlefield(options: Options): Battlefield {
                       ? 3
                       : 5),
         );
+        if (artwork && rig) {
+          let arm = towerWeaponParts.get(tower.id);
+          if (!arm) {
+            const [left, top, width, height] = rig.rig.partBounds;
+            arm = this.add.image(0, 0, rig.weaponKey)
+              .setOrigin((rig.rig.jointX - left) / width, (rig.rig.jointY - top) / height)
+              .setDepth(4.5);
+            towerWeaponParts.set(tower.id, arm);
+          }
+          const factorX = artwork.width / rig.rig.sourceWidth;
+          const factorY = artwork.height / rig.rig.sourceHeight;
+          arm.setDisplaySize(
+            rig.rig.partBounds[2] * factorX,
+            rig.rig.partBounds[3] * factorY,
+          ).setPosition(
+            sprite.x + (rig.rig.jointX - rig.rig.sourceWidth * 0.5) * factorX,
+            sprite.y + (rig.rig.jointY - rig.rig.sourceHeight * artwork.foot) * factorY,
+          ).setAngle(defenderWeaponAngle(
+            Math.max(0, (sprite.getData("recoilUntil") ?? 0) - visualTime),
+            rig.rig.maxDegrees,
+            !animate,
+          ));
+        }
         if (artwork) {
           const breath =
             animate && tower.kind !== "wall" && tower.kind !== "falcon"
