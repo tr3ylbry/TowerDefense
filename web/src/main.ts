@@ -11,7 +11,7 @@ import type { EnemyKind, MapKind, TowerKind } from "./game/content";
 import { Simulation } from "./game/simulation";
 import type { Snapshot } from "./game/simulation";
 import { MISSIONS, CAMPAIGN_ORDER } from "./game/missions";
-import { HARD_DESCRIPTION } from "./game/challenges";
+import { DIFFICULTY_LABELS, DIFFICULTY_DETAILS } from "./game/challenges";
 import type { MissionId } from "./game/missions";
 import { validateContent } from "./game/validate-content";
 import { CampaignSave } from "./campaign/save";
@@ -362,7 +362,9 @@ for (let row = 0; row < ROWS; row++) {
 
 function render(state: Snapshot): void {
   const hard = simulation.difficulty === "hard";
-  const ratedCampaign = campaignMode && !hard;
+  const challenged = simulation.difficulty !== "normal";
+  const difficultyName = DIFFICULTY_LABELS[simulation.difficulty];
+  const ratedCampaign = campaignMode && !challenged;
   if (
     ratedCampaign &&
     state.phase === "won" &&
@@ -391,7 +393,7 @@ function render(state: Snapshot): void {
     state.mission,
     simulation.attemptId,
     campaignMode,
-    hard,
+    simulation.difficulty,
     state.phase,
     Math.floor(state.elapsed),
     state.credits,
@@ -417,12 +419,13 @@ function render(state: Snapshot): void {
   if (artToggle) artToggle.disabled = !ready || assetBusy;
   get<HTMLButtonElement>("campaign-nav").disabled = !ready || assetBusy;
   get<HTMLButtonElement>("campaign-entry").disabled = !ready || assetBusy;
-  get("mode-label").textContent = hard
-    ? "Hard challenge"
+  get("mode-label").textContent = challenged
+    ? difficultyName
     : campaignMode
       ? "Campaign"
       : "Standalone";
-  get("current-difficulty").hidden = !hard;
+  get("current-difficulty").hidden = !challenged;
+  get("current-difficulty").textContent = challenged ? difficultyName.toUpperCase() + " · " : "";
   get("mode-choice").hidden = campaignMode || state.phase !== "ready";
   renderSelection(state);
   const threatBox = get("passed-threat");
@@ -506,7 +509,7 @@ function render(state: Snapshot): void {
         .map((tower) => `L${tower.row + 1} ${TOWERS[tower.kind].name}`)
         .join(", ")}`
     : "";
-  document.title = `Astronauts vs Aliens — ${campaignMode ? mission.title : map.name}${hard ? " · Hard" : ""}`;
+  document.title = `Astronauts vs Aliens — ${campaignMode ? mission.title : map.name}${challenged ? ` · ${difficultyName}` : ""}`;
   grid.inert = assetBusy || state.phase !== "playing";
   get("location-name").textContent = campaignMode ? mission.title : map.name;
   setControlLabel(get("map-open-label"), campaignMode
@@ -515,13 +518,13 @@ function render(state: Snapshot): void {
   get("location-number").textContent = campaignMode
     ? String(mission.order).padStart(2, "0")
     : map.number;
-  get("location-tag").textContent = hard
-    ? "HARD PROTOTYPE"
+  get("location-tag").textContent = challenged
+    ? difficultyName.toUpperCase()
     : campaignMode
       ? `CAMPAIGN / ${map.name}`
       : map.tag;
-  get("terrain-note").textContent = hard
-    ? "First Contact · Hard: compact relays, more Sprinters and Tanks. Results do not save stars."
+  get("terrain-note").textContent = challenged
+    ? DIFFICULTY_DETAILS[simulation.difficulty]
     : map.description;
   document.querySelectorAll<HTMLElement>("[data-map]").forEach((card) => {
     card.setAttribute("aria-pressed", String(card.dataset.map === state.map));
@@ -609,10 +612,10 @@ function render(state: Snapshot): void {
   if (
     !loadError &&
     (state.phase !== lastPhase ||
-      `${state.mission}/${campaignMode}/${hard}` !== lastMap)
+      `${state.mission}/${campaignMode}/${simulation.difficulty}` !== lastMap)
   ) {
     lastPhase = state.phase;
-    lastMap = `${state.mission}/${campaignMode}/${hard}`;
+    lastMap = `${state.mission}/${campaignMode}/${simulation.difficulty}`;
     overlay.hidden = state.phase === "playing";
     overlay.classList.toggle("compact-overlay", state.phase === "paused");
     const title = get("overlay-title");
@@ -637,12 +640,12 @@ function render(state: Snapshot): void {
     if (state.phase === "ready") {
       title.innerHTML = "Home is behind you.<br>Hold the line.";
       if (campaignMode)
-        title.textContent = hard ? `${mission.title} · Hard` : mission.title;
+        title.textContent = challenged ? `${mission.title} · ${difficultyName}` : mission.title;
       body.textContent =
         "Choose a crew card, then an empty tile. Guns fire right: place them to the left of approaching aliens. Cover all six lanes and protect three shields.";
       if (campaignMode)
-        body.textContent = hard
-          ? HARD_DESCRIPTION
+        body.textContent = challenged
+          ? DIFFICULTY_DETAILS[simulation.difficulty]
           : `${mission.briefing} ${mission.tactics}`;
       start.innerHTML = `<span>Begin mission</span>${actionArrow}`;
       note.textContent =
@@ -660,7 +663,7 @@ function render(state: Snapshot): void {
           ? `${map.name} secured.<br>Nice work, commander.`
           : "The signal went quiet.<br>Try a new formation.";
       body.textContent = `${state.kills} hostiles cleared · ${Math.floor(state.elapsed / 60)}m ${Math.floor(state.elapsed % 60)}s elapsed · ${state.integrity} shields remaining`;
-      get("campaign-next").hidden = hard;
+      get("campaign-next").hidden = challenged;
       if (ratedCampaign) {
         if (state.phase === "won")
           title.textContent = `${mission.title} complete.`;
@@ -677,11 +680,10 @@ function render(state: Snapshot): void {
           !next ||
           !isUnlocked(campaignSave.progress, next);
       }
-      if (hard)
-        title.textContent =
-          state.phase === "won"
-            ? "First Contact · Hard secured."
-            : "Hard challenge lost. Try a new formation.";
+      if (challenged)
+        title.textContent = state.phase === "won"
+          ? `${difficultyName} secured.`
+          : `${difficultyName} lost. Try a new formation.`;
       const economy = state.economy;
       get("receipt-deployed").textContent = String(economy.purchases);
       get("receipt-lost").textContent = String(economy.losses);
@@ -734,9 +736,9 @@ function render(state: Snapshot): void {
         state.phase === "won"
       )
         note.textContent = "Chapter one complete. All six frontiers secured.";
-      if (hard)
+      if (challenged)
         note.textContent =
-          "Hard prototype · Results are not saved. Play again, or choose Normal in Mission control.";
+          `${difficultyName} · Results do not save stars or unlock missions. Choose Normal in Mission control for campaign progress.`;
       announce(
         state.phase === "won"
           ? "Mission complete. The outpost is safe."
@@ -1056,7 +1058,7 @@ function prepareCampaign(id: MissionId): void {
     () => {
       simulation.restart();
       simulation.chooseMission(id);
-      if (difficulty === "hard") simulation.chooseDifficulty("hard");
+      if (difficulty !== "normal") simulation.chooseDifficulty(difficulty);
       campaignMode = true;
       completion = null;
       lastWave = 0;
