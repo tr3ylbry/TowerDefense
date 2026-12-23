@@ -15,10 +15,10 @@ const comparisonOrFixture = [
   "phone navigation aligns", "focused desktop controls fit",
   "real moving and attacking Sprinters survive comparison",
   "illustrated roster survives actual spawned combat",
-  "compact and tablet controls remain reachable",
   "phone targets, far-cell placement", "all nine illustrated defenders form", "enabled highlights follow state",
 ];
 export default defineConfig(full, {
+  metadata: { ...full.metadata, expeditionOnly: true },
   testDir: "./tests",
   testMatch: ["browser/**/*.spec.ts", "release/**/*.spec.ts"],
   grepInvert: new RegExp(comparisonOrFixture.join("|")),

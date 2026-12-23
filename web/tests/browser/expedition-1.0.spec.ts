@@ -102,7 +102,7 @@ test("illustrated roster survives actual spawned combat, pause, art comparison, 
           await empty.click();
         }
       }
-      if (await page.locator("#call-wave").isEnabled()) await page.keyboard.press("n");
+      if (await page.locator("#call-wave").isEnabled()) await page.locator('#battle-grid [tabindex="0"]').press("n");
     }
     await page.waitForTimeout(150);
   }

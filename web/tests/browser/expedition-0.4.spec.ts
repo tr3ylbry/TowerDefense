@@ -124,6 +124,7 @@ test("late legal deployment explains passed direct fire, supports rescue, and cl
   await explanation.press("Enter");
   await explanation.hover();
   await page.mouse.down();
+  await page.locator('#battle-grid [tabindex="0"]').evaluate((cell) => (cell as HTMLElement).focus({ preventScroll: true }));
   await page.keyboard.press("n");
   await page.waitForTimeout(150);
   await page.mouse.up();

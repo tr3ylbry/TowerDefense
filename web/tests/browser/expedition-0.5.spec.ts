@@ -149,6 +149,21 @@ test("phone controls and the complete roster remain reachable under enlarged pag
   // CSS zoom is a repeatable layout stress test, not a native mobile text-size claim.
   await page.addStyleTag({ content: "html { zoom: 1.5; }" });
   await expect(page.locator("#start")).toBeEnabled();
+  // Page-wide overflow alone missed text painting over the Salvage button.
+  for (const width of [320, 360, 375, 390, 414, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const collision = await page.locator("#incoming-summary").evaluate((text) => {
+      const controls = document.querySelector(".field-actions")!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      return Array.from(range.getClientRects()).some((line) =>
+        line.right > controls.left && line.left < controls.right &&
+        line.bottom > controls.top && line.top < controls.bottom
+      ) || text.scrollWidth > text.clientWidth + 1;
+    });
+    expect(collision, "Forecast crosses field actions at " + width).toBe(false);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   const widths = await page.evaluate(() => ({
     document: document.documentElement.scrollWidth,
     viewport: innerWidth,
