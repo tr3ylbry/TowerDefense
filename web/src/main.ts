@@ -26,6 +26,8 @@ import type { Battlefield } from "./battlefield";
 import type { ArtManifest, ArtStyle } from "./assets";
 import { coverage, crewDetails, waveCallDetails } from "./guidance";
 import { laneThreats, placementWarning, threatAdvice } from "./game/threats";
+import { upgradesFor, upgradeFor } from "./game/upgrades";
+import type { UpgradeId } from "./game/upgrades";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 validateContent();
@@ -145,7 +147,7 @@ app.innerHTML = `
         })
         .join(
           "",
-        )}</div><div class="crew-details"><div id="selected-detail"><strong>Astro Joe</strong><span>Steady fire. Your first line of defense.</span></div><div class="crew-detail-actions"><button id="crew-stats-toggle" class="secondary-button" aria-expanded="false" aria-controls="crew-stats">Unit Stats</button></div><section id="crew-stats" popover="auto" aria-labelledby="crew-stats-title"><button class="dialog-close" aria-label="Close unit stats">×</button><span class="eyebrow">CREW READOUT</span><h3 id="crew-stats-title">Astro Joe</h3><dl></dl></section></div></aside>
+        )}</div><div class="crew-details"><div id="selected-detail"><strong>Astro Joe</strong><span>Steady fire. Your first line of defense.</span></div><div id="upgrade-options" class="upgrade-options" role="group" aria-label="In-mission defender specializations" hidden></div><div class="crew-detail-actions"><button id="crew-stats-toggle" class="secondary-button" aria-expanded="false" aria-controls="crew-stats">Unit Stats</button></div><section id="crew-stats" popover="auto" aria-labelledby="crew-stats-title"><button class="dialog-close" aria-label="Close unit stats">×</button><span class="eyebrow">CREW READOUT</span><h3 id="crew-stats-title">Astro Joe</h3><dl></dl></section></div></aside>
     </div>
     <div class="dispatch" id="announcement" role="status" aria-live="polite" aria-atomic="true">Select a crew member to get started.</div>
     <footer><span><span class="footer-dot"></span> MADE FOR THE JOY OF BUILDING.</span><span>A school project, reimagined. <button id="credits-open">Meet the original team ${actionArrow}</button></span></footer>
@@ -233,6 +235,7 @@ for (const channel of ["fx", "music"] as const) {
 }
 
 let focusIndex = 0;
+let upgradeTarget: { row: number; col: number } | null = null;
 
 function announce(message: string): void {
   announcement.textContent = message;
@@ -273,10 +276,47 @@ function renderSelection(state: Snapshot): void {
   const detail = get("selected-detail");
   const readout = crewDetails(selected, state, cursor);
   inspector.update(readout);
+  const upgradeBox = get<HTMLElement>("upgrade-options");
+  if (state.phase === "ready") upgradeTarget = null;
+  const installed = upgradeTarget
+    ? state.towers.find((tower) =>
+        tower.row === upgradeTarget!.row && tower.col === upgradeTarget!.col)
+    : undefined;
+  const choices = installed ? upgradesFor(installed.kind) : [];
+  const upgradeSignature = installed && choices.length
+    ? `${installed.id}/${installed.upgrade ?? "base"}`
+    : "";
+  if (upgradeBox.dataset.target !== upgradeSignature) {
+    upgradeBox.dataset.target = upgradeSignature;
+    upgradeBox.replaceChildren();
+    if (installed && choices.length) {
+      const heading = document.createElement("p");
+      heading.textContent = installed.upgrade
+        ? `Specialized: ${upgradeFor(installed.kind, installed.upgrade)?.name ?? installed.upgrade}`
+        : `Upgrade ${TOWERS[installed.kind].name} · Choose one path`;
+      upgradeBox.append(heading);
+      if (!installed.upgrade)
+        for (const choice of choices) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "secondary-button";
+          button.dataset.upgrade = choice.id;
+          button.textContent = `${choice.name} · ${choice.cost} credits`;
+          button.title = choice.description;
+          button.setAttribute("aria-label", `${choice.name}, ${choice.cost} credits. ${choice.description}`);
+          upgradeBox.append(button);
+        }
+    }
+  }
+  upgradeBox.hidden = !installed || choices.length === 0;
+  upgradeBox.querySelectorAll<HTMLButtonElement>("button[data-upgrade]").forEach((button) => {
+    const choice = choices.find((item) => item.id === button.dataset.upgrade);
+    button.disabled = state.phase !== "playing" || !choice || state.credits < choice.cost;
+  });
   const lines = [readout.title, readout.description, readout.status];
-  const signature = lines.join("|");
-  if (detail.dataset.signature === signature) return;
-  detail.dataset.signature = signature;
+  const detailSignature = lines.join("|");
+  if (detail.dataset.signature === detailSignature) return;
+  detail.dataset.signature = detailSignature;
   detail.replaceChildren(
     ...lines.map((line, index) => {
       const element = document.createElement(
@@ -287,6 +327,15 @@ function renderSelection(state: Snapshot): void {
     }),
   );
 }
+get("upgrade-options").addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-upgrade]");
+  const target = upgradeTarget;
+  if (!button || !target) return;
+  const result = simulation.upgrade(target.row, target.col, button.dataset.upgrade as UpgradeId);
+  announce(result.message);
+  render(simulation.snapshot());
+  renderSelection(simulation.snapshot());
+});
 for (let row = 0; row < ROWS; row++) {
   const gridRow = document.createElement("div");
   gridRow.setAttribute("role", "row");
@@ -321,6 +370,13 @@ for (let row = 0; row < ROWS; row++) {
       renderSelection(simulation.snapshot());
     });
     button.addEventListener("click", () => {
+      const installed = simulation.snapshot().towers.find((tower) => tower.row === row && tower.col === col);
+      if (selected !== "salvage" && installed && upgradesFor(installed.kind).length) {
+        upgradeTarget = { row, col };
+        renderSelection(simulation.snapshot());
+        announce(`${TOWERS[installed.kind].name} selected for specialization. Choose a path below the crew details.`);
+        return;
+      }
       if (!selected) {
         announce("Choose a defender from your crew first.");
         return;
@@ -336,6 +392,7 @@ for (let row = 0; row < ROWS; row++) {
       announce(
         result.ok && caution ? `${result.message} ${caution}` : result.message,
       );
+      if (result.ok) upgradeTarget = null;
       button.classList.toggle("invalid-cell", !result.ok);
       setTimeout(() => button.classList.remove("invalid-cell"), 400);
       render(simulation.snapshot());
@@ -403,12 +460,13 @@ function render(state: Snapshot): void {
     state.speed,
     state.enemies.length,
     passed.map((t) => [t.row, t.enemy.id, t.rescueCol]),
-    state.towers.map(({ id, kind, row, col, health }) => ({
+    state.towers.map(({ id, kind, row, col, health, upgrade }) => ({
       id,
       kind,
       row,
       col,
       health,
+      upgrade,
     })),
   ]);
   if (signature === lastUiSignature) return;
@@ -591,7 +649,7 @@ function render(state: Snapshot): void {
       tower && tower.health / TOWERS[tower.kind].health < 0.3,
     );
     cell.classList.toggle("critical-cell", critical);
-    const label = `Lane ${Math.floor(i / COLS) + 1}, tile ${(i % COLS) + 1}, ${blocked ? "acid pool, deployment blocked" : tower ? `${TOWERS[tower.kind].name}, ${Math.ceil(tower.health)} health${critical ? ", critical" : ""}` : "empty"}`;
+    const label = `Lane ${Math.floor(i / COLS) + 1}, tile ${(i % COLS) + 1}, ${blocked ? "acid pool, deployment blocked" : tower ? `${TOWERS[tower.kind].name}${tower.upgrade ? ` (${upgradeFor(tower.kind, tower.upgrade)?.name ?? tower.upgrade})` : ""}, ${Math.ceil(tower.health)} health${critical ? ", critical" : ""}` : "empty"}`;
     if (cell.getAttribute("aria-label") !== label)
       cell.setAttribute("aria-label", label);
   });
