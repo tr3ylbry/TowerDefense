@@ -425,7 +425,7 @@ function render(state: Snapshot): void {
       ? "Campaign"
       : "Standalone";
   get("current-difficulty").hidden = !challenged;
-  get("current-difficulty").textContent = challenged ? difficultyName.toUpperCase() + " · " : "";
+  get("current-difficulty").textContent = hard ? "HARD" : challenged ? difficultyName.toUpperCase() : "";
   get("mode-choice").hidden = campaignMode || state.phase !== "ready";
   renderSelection(state);
   const threatBox = get("passed-threat");
@@ -519,13 +519,13 @@ function render(state: Snapshot): void {
     ? String(mission.order).padStart(2, "0")
     : map.number;
   get("location-tag").textContent = challenged
-    ? difficultyName.toUpperCase()
+    ? (hard ? "HARD PROTOTYPE" : difficultyName.toUpperCase())
     : campaignMode
       ? `CAMPAIGN / ${map.name}`
       : map.tag;
-  get("terrain-note").textContent = challenged
-    ? DIFFICULTY_DETAILS[simulation.difficulty]
-    : map.description;
+  get("terrain-note").textContent = hard
+    ? "First Contact · Hard: compact relays, more Sprinters and Tanks. Results do not save stars."
+    : challenged ? DIFFICULTY_DETAILS[simulation.difficulty] : map.description;
   document.querySelectorAll<HTMLElement>("[data-map]").forEach((card) => {
     card.setAttribute("aria-pressed", String(card.dataset.map === state.map));
   });
@@ -681,9 +681,9 @@ function render(state: Snapshot): void {
           !isUnlocked(campaignSave.progress, next);
       }
       if (challenged)
-        title.textContent = state.phase === "won"
-          ? `${difficultyName} secured.`
-          : `${difficultyName} lost. Try a new formation.`;
+        title.textContent = hard
+          ? (state.phase === "won" ? "First Contact · Hard secured." : "Hard challenge lost. Try a new formation.")
+          : (state.phase === "won" ? `${difficultyName} secured.` : `${difficultyName} lost. Try a new formation.`);
       const economy = state.economy;
       get("receipt-deployed").textContent = String(economy.purchases);
       get("receipt-lost").textContent = String(economy.losses);
@@ -737,8 +737,9 @@ function render(state: Snapshot): void {
       )
         note.textContent = "Chapter one complete. All six frontiers secured.";
       if (challenged)
-        note.textContent =
-          `${difficultyName} · Results do not save stars or unlock missions. Choose Normal in Mission control for campaign progress.`;
+        note.textContent = hard
+          ? "Hard prototype · Results are not saved. Play again, or choose Normal in Mission control."
+          : `${difficultyName} · Results do not save stars or unlock missions. Choose Normal in Mission control for campaign progress.`;
       announce(
         state.phase === "won"
           ? "Mission complete. The outpost is safe."
