@@ -3059,3 +3059,15 @@ dialog li {
   .wave-control:has(#terrain-action:not([hidden])) .wave-copy { flex: 1 1 100%; }
   .wave-control:has(#terrain-action:not([hidden])) .call-wave { flex: 1 1 130px; }
 }
+
+/* Optional paid tactical branches for a selected, deployed defender. */
+.upgrade-options { width: 100%; padding: 9px 0; border-top: 1px solid #8ecbb94b; }
+.upgrade-options[hidden] { display: none !important; }
+.upgrade-options p { margin-bottom: 8px; color: #bfead7; font: 600 11px/1.4 var(--mono); }
+.upgrade-options button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; max-width: 100%; margin: 0 8px 8px 0;
+  padding-inline: 12px; font-size: 11px; white-space: normal; text-wrap: balance;
+}
+.upgrade-options button:disabled { opacity: 0.58; cursor: default; }
+.upgrade-options button:focus-visible { outline: 2px solid #a6e4ca; outline-offset: 2px; }
