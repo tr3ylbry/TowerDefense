@@ -1,5 +1,7 @@
 # Astronauts vs Aliens — browser edition
 
+This feature branch contains the **Expedition 1.2 tactical prototype**. See the [six features](docs/EXPEDITION_1_2.md) and [repair/verification report](docs/EXPEDITION_1_2_REPAIR.md). Its Expedition-only package identifier is `prototype-1.2`, not RC.2. The verified RC.2 remains on `modernization` at `d890e976c6c3d74e057c2e8a377aad8ef4f7f586`; promotion, merge and publication are separate decisions. The 1.1/RC.2 material below describes that preserved baseline.
+
 The full original character and map roster, built with TypeScript, Phaser, and Vite. This is Trey Bryant's independent continuation of the original CSC 335 team project by Adrian Bao, Mauricio Herrera, Trey Bryant, and Tim Lukau.
 
 Expedition 1.1 reduces initial imagery by 18.4% through smaller proportional defender images, stabilizes Mix/dialog ownership and interrupted audio, and makes the original music loop continuously on the audio clock. Toggle highlights now follow their actual state. Compact keyboard selection and enlarged Field Guide layouts are corrected. All nine defenders, six articulated aliens, six campaign missions, three standalone destinations, First Contact Hard and version-1 saves remain intact.

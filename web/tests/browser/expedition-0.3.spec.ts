@@ -372,6 +372,9 @@ test("mission receipts explain actual spending and reset with the mission", asyn
         .locator("#overlay")
         .screenshot({ path: info.outputPath("mission-ledger-phone.png") });
   }
+  await disclosure.focus();
+  await page.keyboard.press("Enter");
+  await expect(ledger).not.toBeVisible();
   await page.locator("#tactical-report summary").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#tactical-rows")).toContainText("Astro Joe");
@@ -379,9 +382,13 @@ test("mission receipts explain actual spending and reset with the mission", asyn
   for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
     const scroller = page.getByRole("region", { name: "Scrollable defender performance table" });
-    await scroller.focus();
+    // A viewport change can leave the already-focused region offscreen. Enter
+    // it through the real tab sequence, as a keyboard user would.
+    await page.locator("#tactical-report summary").focus();
+    await page.keyboard.press("Tab");
     await expect(scroller).toBeFocused();
     await expect(scroller).toBeInViewport();
+    await expect(page.locator("#overlay")).toHaveCSS("overflow-y", "auto");
     const width = await scroller.evaluate((element) => ({ inner: element.scrollWidth, outer: element.clientWidth }));
     if (viewport.width < 900) {
       expect(width.inner).toBeGreaterThan(width.outer);

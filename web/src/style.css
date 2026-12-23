@@ -2469,25 +2469,25 @@ dialog li {
   font-size: 19px;
 }
 /* The ledger can exceed the battlefield's height in focused/phone layouts. */
-.mission-overlay:has(#mission-receipt[open]) {
+.mission-overlay:is(:has(#mission-receipt[open]), :has(#tactical-report[open])) {
   align-items: start;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.mission-overlay:has(#mission-receipt[open]) .overlay-card {
+.mission-overlay:is(:has(#mission-receipt[open]), :has(#tactical-report[open])) .overlay-card {
   width: 100%;
   min-width: 0;
   max-width: 460px;
 }
-.mission-overlay:has(#mission-receipt[open]) .overlay-orbit,
-.mission-overlay:has(#mission-receipt[open]) .overline,
-.mission-overlay:has(#mission-receipt[open]) .overlay-note {
+.mission-overlay:is(:has(#mission-receipt[open]), :has(#tactical-report[open])) .overlay-orbit,
+.mission-overlay:is(:has(#mission-receipt[open]), :has(#tactical-report[open])) .overline,
+.mission-overlay:is(:has(#mission-receipt[open]), :has(#tactical-report[open])) .overlay-note {
   display: none;
 }
-.mission-overlay:has(#mission-receipt[open]) h2 {
+.mission-overlay:is(:has(#mission-receipt[open]), :has(#tactical-report[open])) h2 {
   font-size: 23px;
 }
-.mission-overlay:has(#mission-receipt[open]) #overlay-body {
+.mission-overlay:is(:has(#mission-receipt[open]), :has(#tactical-report[open])) #overlay-body {
   margin: 8px 0 12px;
 }
 .mission-tools .tool,
