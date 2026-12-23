@@ -2,6 +2,7 @@ import { ROWS, TOWERS } from "./game/content";
 import type { TowerKind } from "./game/content";
 import type { Snapshot } from "./game/simulation";
 import { laneThreats, placementWarning } from "./game/threats";
+import { upgradeFor } from "./game/upgrades";
 export function coverage(state: Snapshot): string {
   const covered = new Set(
     state.towers
@@ -75,11 +76,13 @@ export function crewDetails(
   const installed = cursor && state.towers.find(
     (x) => x.row === cursor.row && x.col === cursor.col && x.kind === kind,
   );
+  const upgrade = installed?.upgrade ? upgradeFor(installed.kind, installed.upgrade) : undefined;
   const stats: CrewDetails["stats"] = [
     ["Cost", `${unit.cost} credits`],
-    ["Health", String(unit.health)],
+    ["Health", installed ? `${Math.ceil(installed.health)} / ${unit.health}` : String(unit.health)],
     ["Role", unit.role],
   ];
+  if (upgrade) stats.push(["Specialization", upgrade.name], ["Upgrade cost", `${upgrade.cost} credits`]);
   if (unit.income) stats.push(
     ["Income", `+${unit.income} every ${unit.incomeInterval}s`],
     ["Gross payback", `${Math.ceil(unit.cost / unit.income) * unit.incomeInterval}s`],
@@ -87,9 +90,9 @@ export function crewDetails(
   );
   else if (unit.damage) {
     stats.push(
-      ["Damage", `${unit.damage} per round`],
-      ["Firing cycle", `${unit.cooldown}s`],
-      ["Plating bypass", `${Math.round(unit.armorPierce * 100)}%`],
+      ["Damage", `${upgrade?.damage ?? unit.damage} per round`],
+      ["Firing cycle", `${upgrade?.cooldown ?? unit.cooldown}s`],
+      ["Plating bypass", `${Math.round((upgrade?.armorPierce ?? unit.armorPierce) * 100)}%`],
       ["Direction", "Fires right"],
     );
     if (unit.ammo.length > 1) stats.push(["Volley", `${unit.ammo.length} rounds`]);
@@ -99,7 +102,9 @@ export function crewDetails(
   return {
     title: unit.name,
     description: unit.description,
-    status: caution ?? (gap ? `Need ${gap} more credits` : installed && unit.income
+    status: upgrade
+      ? `Specialized: ${upgrade.name} · ${Math.ceil(installed!.health)} health remaining`
+      : caution ?? (gap ? `Need ${gap} more credits` : installed && unit.income
       ? `Next +${unit.income} in ${Math.ceil(unit.incomeInterval - installed.incomeClock - 1e-9)}s`
       : "Ready to deploy"),
     stats,
