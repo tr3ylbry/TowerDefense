@@ -3076,3 +3076,12 @@ dialog li {
 .crew-details { flex-wrap: wrap; }
 #upgrade-options { order: 3; flex: 1 1 100%; }
 .crew-detail-actions { order: 2; }
+
+.crew-card.challenge-disabled,
+.crew-card.challenge-disabled:hover {
+  opacity: 0.52;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+#receipt-upgrade-row[hidden],
+#receipt-terrain-row[hidden] { display: none !important; }
