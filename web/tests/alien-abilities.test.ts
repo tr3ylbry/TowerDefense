@@ -22,7 +22,8 @@ describe("authored alien tactical abilities", () => {
   it("telegraphs only the next third heavy contact on the simulation cooldown", () => {
     expect(gargantuaSlamCharging(0, 0.2, true)).toBe(false);
     expect(gargantuaSlamCharging(1, 0.2, true)).toBe(false);
-    expect(gargantuaSlamCharging(2, 0.36, true)).toBe(false);
+    expect(gargantuaSlamCharging(2, 0.85, true)).toBe(false);
+    expect(gargantuaSlamCharging(2, 0.75, true)).toBe(true);
     expect(gargantuaSlamCharging(2, 0.25, true)).toBe(true);
     expect(gargantuaSlamCharging(2, 0, true)).toBe(false);
     expect(gargantuaSlamCharging(2, 0.2, false)).toBe(false);
