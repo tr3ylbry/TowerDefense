@@ -26,7 +26,7 @@ const field=mountBattlefield({parent:document.querySelector('#field'),simulation
 window.tacticalLab={
  step:seconds=>advance(seconds),
  upgrade:()=>sim.upgrade(2,1,'suppressor'),
- hit:armored=>engine.scene.getScene('Battlefield').effect({type:'hit',row:2,x:armored?6:4,armored,resisted:true},sim.snapshot()),
+ hit:(armored,sheltered)=>engine.scene.getScene('Battlefield').effect({type:'hit',row:2,x:armored?(sheltered?8:6):4,armored,sheltered,resisted:true},sim.snapshot()),
  pause:()=>sim.pause(),resume:()=>sim.resume(),reduce:value=>reduced=value,
  async art(value){sim.pause();await field.prepare('canyon',value);style=value;sim.resume();},
  restart(){sim.restart();sim.start();sim.place('astro',2,0);sim.place('tars',2,1);},

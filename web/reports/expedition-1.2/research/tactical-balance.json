@@ -15,7 +15,7 @@
     "src/game/original-portraits.ts": "01e480f1a107c8f14dd474d2db91f745887195e6126d246a942f571ad7209ca0",
     "src/game/original-registration.ts": "a2710511b3020ae1b7cc78eb84b1ac8b23b095f6cccd464a51a4d1a37e34d6d2",
     "src/game/projectile-art.ts": "4d57bc7ed37cde724e80cdfd553c9ff08b75d08fb05f5b16a0c8580d025f8cc2",
-    "src/game/simulation.ts": "e01dea714a4e3c2e2d1543bb43031d945ccbb5e649016cb4e797440054986ec2",
+    "src/game/simulation.ts": "43d5adbce0484424a26da120aa3544d410615d92fa8ddb84934e3886ac1b9e93",
     "src/game/threats.ts": "94067a746614a70ff6e552ff48df99cc60436e1e7a8195f870b07e439187d725",
     "src/game/upgrades.ts": "01baf7f9fcf6e24116eb7442f9255635f32837683d59279e798ab94049669b21",
     "src/game/validate-content.ts": "57ad43ee7bbfc805d420479bba8f5c887e2aa7c31e96c060d42f1b94f8255edf",
@@ -4602,7 +4602,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 105.85000000000001,
+      "duration": 105.45,
       "kills": 42,
       "credits": 151,
       "upgrades": 9,
@@ -5331,7 +5331,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 105.85000000000001,
+      "duration": 105.45,
       "kills": 42,
       "credits": 151,
       "upgrades": 9,
@@ -10434,7 +10434,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 117.65,
+      "duration": 117.60000000000001,
       "kills": 42,
       "credits": 63,
       "upgrades": 9,
@@ -11163,7 +11163,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 117.65,
+      "duration": 117.60000000000001,
       "kills": 42,
       "credits": 63,
       "upgrades": 9,
@@ -14864,8 +14864,8 @@
       "shields": 3,
       "duration": 114.60000000000001,
       "kills": 38,
-      "credits": 201,
-      "upgrades": 9,
+      "credits": 121,
+      "upgrades": 10,
       "activations": 0,
       "warnings": 0,
       "slams": 0,
@@ -14875,7 +14875,7 @@
         "bounties": 795,
         "calls": 96,
         "salvage": 0,
-        "spent": 1530,
+        "spent": 1610,
         "purchases": 12,
         "losses": 0,
         "supplyIn": 1
@@ -15537,7 +15537,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 107.5,
+      "duration": 107.25,
       "kills": 38,
       "credits": 175,
       "upgrades": 9,
@@ -16266,7 +16266,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 119.10000000000001,
+      "duration": 118.60000000000001,
       "kills": 48,
       "credits": 138,
       "upgrades": 12,
@@ -16282,7 +16282,7 @@
         "spent": 1905,
         "purchases": 12,
         "losses": 0,
-        "supplyIn": 1
+        "supplyIn": 2
       }
     },
     {
@@ -16293,7 +16293,7 @@
       "seed": 3352020,
       "outcome": "won",
       "shields": 3,
-      "duration": 115.7,
+      "duration": 115.65,
       "kills": 48,
       "credits": 148,
       "upgrades": 12,
@@ -16320,7 +16320,7 @@
       "seed": 3352021,
       "outcome": "won",
       "shields": 3,
-      "duration": 116.25,
+      "duration": 115.65,
       "kills": 48,
       "credits": 142,
       "upgrades": 12,
@@ -16336,7 +16336,7 @@
         "spent": 1905,
         "purchases": 12,
         "losses": 0,
-        "supplyIn": 4
+        "supplyIn": 5
       }
     },
     {
@@ -16995,7 +16995,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 119.10000000000001,
+      "duration": 118.60000000000001,
       "kills": 48,
       "credits": 138,
       "upgrades": 12,
@@ -17011,7 +17011,7 @@
         "spent": 1905,
         "purchases": 12,
         "losses": 0,
-        "supplyIn": 1
+        "supplyIn": 2
       }
     },
     {
@@ -17022,7 +17022,7 @@
       "seed": 3352020,
       "outcome": "won",
       "shields": 3,
-      "duration": 115.7,
+      "duration": 115.65,
       "kills": 48,
       "credits": 148,
       "upgrades": 12,
@@ -17049,7 +17049,7 @@
       "seed": 3352021,
       "outcome": "won",
       "shields": 3,
-      "duration": 116.25,
+      "duration": 115.65,
       "kills": 48,
       "credits": 142,
       "upgrades": 12,
@@ -17065,7 +17065,7 @@
         "spent": 1905,
         "purchases": 12,
         "losses": 0,
-        "supplyIn": 4
+        "supplyIn": 5
       }
     },
     {
@@ -17724,7 +17724,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 120.85000000000001,
+      "duration": 120.25,
       "kills": 48,
       "credits": 114,
       "upgrades": 12,
@@ -17778,7 +17778,7 @@
       "seed": 3352021,
       "outcome": "won",
       "shields": 3,
-      "duration": 117.10000000000001,
+      "duration": 116.7,
       "kills": 48,
       "credits": 172,
       "upgrades": 11,
@@ -17794,7 +17794,7 @@
         "spent": 1825,
         "purchases": 12,
         "losses": 0,
-        "supplyIn": 3
+        "supplyIn": 4
       }
     },
     {
@@ -18453,7 +18453,7 @@
       "seed": 3352019,
       "outcome": "won",
       "shields": 3,
-      "duration": 118.60000000000001,
+      "duration": 118.2,
       "kills": 48,
       "credits": 156,
       "upgrades": 11,
@@ -18507,7 +18507,7 @@
       "seed": 3352021,
       "outcome": "won",
       "shields": 3,
-      "duration": 116.60000000000001,
+      "duration": 116.25,
       "kills": 48,
       "credits": 160,
       "upgrades": 11,

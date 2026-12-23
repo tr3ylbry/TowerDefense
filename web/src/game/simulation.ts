@@ -157,6 +157,7 @@ export type GameEvent = {
   entityId?: number;
   armored?: boolean;
   resisted?: boolean;
+  sheltered?: boolean;
   radius?: number;
   enemyKind?: EnemyKind;
 };
@@ -199,8 +200,8 @@ export class Simulation {
   private economy = emptyEconomy();
   private defenderStats = emptyDefenderStats();
   private lastDamager = new Map<number, TowerKind>();
-  private terrainCooldown = 0;
-  private terrainActive = 0;
+  private terrainReadyTick = 0;
+  private terrainEndTick = 0;
   private specialSpending = { upgrades: 0, terrain: 0 };
   private bossStrikes = new Map<number, number>();
   private bossWarnings = new Set<number>();
@@ -363,8 +364,8 @@ export class Simulation {
     this.economy = emptyEconomy();
     this.defenderStats = emptyDefenderStats();
     this.lastDamager.clear();
-    this.terrainCooldown = 0;
-    this.terrainActive = 0;
+    this.terrainReadyTick = 0;
+    this.terrainEndTick = 0;
     this.specialSpending = { upgrades: 0, terrain: 0 };
     this.bossStrikes.clear();
     this.bossWarnings.clear();
@@ -382,18 +383,19 @@ export class Simulation {
     const description = bridge
       ? "Slow moving aliens by 45% for 6 game seconds. 55 credits, 23s cooldown."
       : "Deal 65 damage to aliens currently crossing acid tiles. 45 credits, 20s cooldown.";
+    const cooldown = Math.max(0, this.terrainReadyTick - this.ticks) * STEP;
     const reason = this.phase !== "playing"
       ? "Begin or resume the mission."
-      : this.terrainCooldown > 0
-        ? `Recharging: ${Math.ceil(this.terrainCooldown)}s.`
+      : cooldown > 0
+        ? `Recharging: ${Math.ceil(cooldown)}s.`
         : this.credits < cost
           ? `Need ${cost - this.credits} more credits.`
           : "Available. Activating spends credits immediately.";
     return {
       label, description, cost,
-      cooldown: Math.max(0, this.terrainCooldown),
-      activeFor: Math.max(0, this.terrainActive),
-      available: this.phase === "playing" && this.terrainCooldown <= 0 && this.credits >= cost,
+      cooldown,
+      activeFor: Math.max(0, this.terrainEndTick - this.ticks) * STEP,
+      available: this.phase === "playing" && cooldown === 0 && this.credits >= cost,
       reason,
     };
   }
@@ -406,11 +408,11 @@ export class Simulation {
     this.economy.spent += action.cost;
     this.specialSpending.terrain += action.cost;
     if (this.mission === "bridge-under-siege") {
-      this.terrainCooldown = 23;
-      this.terrainActive = 6;
+      this.terrainReadyTick = this.ticks + Math.round(23 / STEP);
+      this.terrainEndTick = this.ticks + Math.round(6 / STEP);
     } else {
-      this.terrainCooldown = 20;
-      this.terrainActive = 1.2;
+      this.terrainReadyTick = this.ticks + Math.round(20 / STEP);
+      this.terrainEndTick = this.ticks + Math.round(1.2 / STEP);
       for (const enemy of this.enemies) {
         const col = Math.floor(enemy.x);
         if (enemy.health <= 0 || !isBlocked(this.map, enemy.row, col)) continue;
@@ -634,12 +636,12 @@ export class Simulation {
   }
 
   /** Preserve combat health results; account for only actual damage, not overkill. */
-  private damageEnemy(enemy: Enemy, projectile: Projectile): number {
+  private damageEnemy(enemy: Enemy, projectile: Projectile, sheltered: boolean): number {
     const rawDamage = damageAgainstArmor(
       projectile.damage,
       ENEMIES[enemy.kind].armor,
       projectile.armorPierce ?? TOWERS[projectile.kind].armorPierce,
-    ) * (this.isShielded(enemy) ? 0.75 : 1);
+    ) * (sheltered ? 0.75 : 1);
     if (enemy.health > 0) {
       const effective = Math.min(enemy.health, rawDamage);
       const tally = this.defenderStats[projectile.kind];
@@ -654,8 +656,6 @@ export class Simulation {
   private tick(): void {
     this.ticks++;
     const elapsed = this.ticks * STEP;
-    this.terrainCooldown = Math.max(0, this.terrainCooldown - STEP);
-    this.terrainActive = Math.max(0, this.terrainActive - STEP);
     this.bankClock += STEP;
     if (this.bankClock >= 5 - 1e-9) {
       this.bankClock -= 5;
@@ -702,6 +702,9 @@ export class Simulation {
           });
         }
       }
+      // Carry only a sub-tick overshoot into the next continuous firing cycle.
+      // A ready, idle gun cannot save up firing time while waiting for a target.
+      const overshoot = tower.cooldown > 1e-9 ? Math.max(0, STEP - tower.cooldown) : 0;
       tower.cooldown = Math.max(0, tower.cooldown - STEP);
       if (!definition.damage) continue;
       const hasTarget = this.enemies.some(
@@ -737,7 +740,7 @@ export class Simulation {
           });
         }
       } else if (definition.damage && tower.cooldown < 1e-9 && hasTarget) {
-        tower.cooldown = upgrade?.cooldown ?? definition.cooldown;
+        tower.cooldown = upgrade ? upgrade.cooldown - overshoot : definition.cooldown;
         tower.windup = definition.windup;
         this.events.push({
           type: "aim",
@@ -763,17 +766,15 @@ export class Simulation {
         .sort((a, b) => a.x - b.x)[0];
       if (target) {
         const radius = TOWERS[projectile.kind].splashRadius;
-        let primaryDamage = 0;
-        if (radius > 0) {
-          for (const enemy of this.enemies)
-            if (
-              enemy.row === projectile.row &&
-              Math.abs(enemy.x - target.x) <= radius
-            ) {
-              const dealt = this.damageEnemy(enemy, projectile);
-              if (enemy.id === target.id) primaryDamage = dealt;
-            }
-        } else primaryDamage = this.damageEnemy(target, projectile);
+        // One explosion is simultaneous. An escort killed by this blast still
+        // protects its allies from it, but cannot shield against the next shot.
+        const sheltered = this.isShielded(target);
+        const splash = radius > 0 ? this.enemies
+          .filter((enemy) => enemy !== target && enemy.health > 0 &&
+            enemy.row === projectile.row && Math.abs(enemy.x - target.x) <= radius)
+          .map((enemy) => ({ enemy, sheltered: this.isShielded(enemy) })) : [];
+        const primaryDamage = this.damageEnemy(target, projectile, sheltered);
+        for (const hit of splash) this.damageEnemy(hit.enemy, projectile, hit.sheltered);
         projectile.x = COLS + 2;
         this.events.push({
           type: "hit",
@@ -785,7 +786,8 @@ export class Simulation {
           resisted:
             ENEMIES[target.kind].armor *
               (1 - (projectile.armorPierce ?? TOWERS[projectile.kind].armorPierce)) >=
-            0.5 || this.isShielded(target),
+            0.5 || sheltered,
+          ...(sheltered ? { sheltered: true } : {}),
           radius,
           amount: primaryDamage,
         });
@@ -892,7 +894,7 @@ export class Simulation {
           enemy.cooldown = definition.cooldown;
         }
       } else enemy.x -= definition.speed * STEP *
-        (this.mission === "bridge-under-siege" && this.terrainActive > 0 ? 0.55 : 1);
+        (this.mission === "bridge-under-siege" && this.ticks <= this.terrainEndTick ? 0.55 : 1);
       if (enemy.x <= 0) {
         this.integrity--;
         enemy.health = 0;

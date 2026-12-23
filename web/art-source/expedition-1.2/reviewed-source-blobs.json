@@ -2,7 +2,7 @@
   "baseline": "4507737204724009d4a9d72c9626993541a27d26",
   "note": "Explicitly reviewed source changes for six gameplay prototypes. All other preserved files must match historical hashes or approved Augie presentation-only edits.",
   "sources": {
-    "src/game/simulation.ts": "d222d6a450f67731f2e9b5f20fd45bd6ff11dbab",
+    "src/game/simulation.ts": "2efb901244552f1427611b07f6466babe4ed5c32",
     "src/game/challenges.ts": "443f89e27662d423f4bae22dc849acdeaf3cc881",
     "src/game/missions.ts": "ad8c7e8bb3e50712c46f5cf6e77a536a7f0936a6",
     "src/game/upgrades.ts": "4df9d68d1eea24acd8b615d778164c5bf48f338b",
@@ -11,7 +11,7 @@
     "src/campaign/board.ts": "9fc66c49f8ed0c0b723d387dd181579b5dabbcb0"
   },
   "reviewNotes": {
-    "src/game/simulation.ts": "Reviewed six opt-in integrations and the repair of interrupted Gargantua telegraphs. Exact regression contacts in tests/tactical-integration.test.ts; 36 frozen standalone parity runs; tactical-1.2.cjs accounting/viability study. Standalone stats and schedules remain unchanged.",
+    "src/game/simulation.ts": "Reviewed six opt-in integrations and interrupted Gargantua telegraphs, simultaneous splash shelter, fixed-tick field deadlines and sub-tick upgraded cadence. Exact regression contacts in tests/tactical-integration.test.ts; 36 frozen standalone parity runs; tactical-1.2.cjs accounting/viability study. Standalone stats and schedules remain unchanged.",
     "src/game/challenges.ts": "Reviewed opt-in labels and deterministic Blitz schedule transformation; restore the established Hard public label after exact-title regressions in every browser. Original Hard wave content unchanged; challenge-variants.test.ts and existing Hard isolation scenarios remain mandatory.",
     "src/game/missions.ts": "Only two authored campaign tactics strings explain paid field tools, escorts and the third-contact slam. Normal wave definitions and terrain unchanged; standalone parity retained.",
     "src/game/upgrades.ts": "Reviewed four earned-credit, mutually exclusive per-deployment branches. Costs, projectile damage, penetration, salvage and restart covered in in-mission-upgrades.test.ts and tactical integration/browser checks.",

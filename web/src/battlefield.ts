@@ -1079,7 +1079,7 @@ export function mountBattlefield(options: Options): Battlefield {
         });
         if (event.resisted) {
           const plate = this.add
-            .text(x, y - 38, event.armored ? "PLATED" : "SHELTERED", {
+            .text(x, y - 38, event.sheltered ? "SHELTERED" : "PLATED", {
               fontFamily: "monospace",
               fontSize: "12px",
               color: "#c5dfed",

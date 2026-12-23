@@ -108,6 +108,74 @@ describe("integrated tactical contacts", () => {
     }
   });
 
+  it.each([true, false])("resolves one blast against pre-hit shelter, escort first = %s", (escortFirst) => {
+    const { game, arena, boss } = contact("bridge-under-siege");
+    const target: Enemy = { ...boss, kind: "grunt", row: 0, x: 4, health: 200 };
+    const escort: Enemy = { ...target, id: 101, kind: "manhunter", x: 4.6, health: 5 };
+    arena.enemies = escortFirst ? [escort, target] : [target, escort];
+    arena.towers = [];
+    arena.projectiles = [
+      { id: 200, kind: "explosive", ammo: "explosive", offset: 0, row: 0,
+        x: 3.9, previousX: 3.9, damage: 40 },
+      { id: 201, kind: "astro", ammo: "astro", offset: 0, row: 0,
+        x: 3.9, previousX: 3.9, damage: 40 },
+    ];
+    game.advance(STEP);
+    expect(target.health).toBe(130);
+    expect(game.drainEvents().filter((e) => e.type === "hit")).toMatchObject([
+      { amount: 30, resisted: true }, { amount: 40, resisted: false },
+    ]);
+    expect(game.tacticalReport().find((s) => s.kind === "explosive")).toMatchObject({
+      effectiveDamage: 35, finishingBlows: 1,
+    });
+  });
+
+  it("attributes Augie's resisted hit on a sheltered Tank to the escort", () => {
+    const { game, arena, boss } = contact("bridge-under-siege");
+    const target: Enemy = { ...boss, kind: "tank", row: 0, x: 4, health: 200 };
+    arena.enemies = [target, { ...target, id: 101, kind: "manhunter", x: 4.6 }];
+    arena.towers = [];
+    arena.projectiles = [{ id: 200, kind: "tars", ammo: "tars", offset: 0, row: 0,
+      x: 3.9, previousX: 3.9, damage: 48 }];
+    game.advance(STEP);
+    expect(game.drainEvents().find((e) => e.type === "hit")).toMatchObject({
+      amount: 36, armored: true, resisted: true, sheltered: true,
+    });
+  });
+
+  it("keeps Rapid Penetrator at 0.58s on average without banking unused shots", () => {
+    const { game, arena, boss } = contact("first-contact");
+    arena.towers = [];
+    expect(game.place("tars", 0, 0).ok).toBe(true);
+    expect(game.upgrade(0, 0, "suppressor").ok).toBe(true);
+    arena.enemies = [];
+    game.advance(2);
+    arena.enemies = [{ ...boss, kind: "tank", row: 0, x: 7, health: 650 }];
+    const shots: number[] = [];
+    for (let tick = 1; tick <= 65; tick++) {
+      game.advance(STEP);
+      if (game.drainEvents().some((e) => e.type === "shot")) shots.push(tick);
+    }
+    // The simulation runs at 20 Hz. Each shot lands on the first legal tick.
+    expect(shots).toEqual([4, 16, 28, 39, 51, 62]);
+  });
+
+  it("ends the Bridge slow after exactly 120 movement ticks and recharges after 460", () => {
+    const { game, arena, boss } = contact("bridge-under-siege");
+    arena.towers = [];
+    boss.x = 8;
+    expect(game.activateEnvironment().ok).toBe(true);
+    game.advance(6);
+    expect(boss.x).toBeCloseTo(8 - ENEMIES.gargantua.speed * 6 * 0.55, 8);
+    expect(game.environmentAction()).toMatchObject({ activeFor: 0, cooldown: 17 });
+    game.advance(STEP);
+    expect(boss.x).toBeCloseTo(8 - ENEMIES.gargantua.speed * (6 * 0.55 + STEP), 8);
+    game.advance(17 - 2 * STEP);
+    expect(game.environmentAction()?.available).toBe(false);
+    game.advance(STEP);
+    expect(game.environmentAction()).toMatchObject({ available: true, cooldown: 0 });
+  });
+
   it("counts splash overkill, armored damage and finishing blows once even after salvage", () => {
     const { game, arena, boss } = contact("first-contact");
     arena.towers = [];

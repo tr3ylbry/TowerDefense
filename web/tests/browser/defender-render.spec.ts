@@ -15,7 +15,7 @@ declare global {
       reduce(value: boolean): void; art(value: string): Promise<void>;
       restart(): void; destroy(): void; inspect(): RenderState;
       upgrade(): {ok: boolean; message: string};
-      hit(armored: boolean): void;
+      hit(armored: boolean, sheltered: boolean): void;
     };
   }
 }
@@ -72,8 +72,13 @@ test("defender articulation render fixture preserves joints through fire, pause,
   })).toBeLessThanOrEqual(0.58 * 1000);
   // Exercise the renderer with the resisted/unarmored event produced by the
   // integrated Bridge contact test, and retain the historical armor label.
-  await page.evaluate(() => { window.tacticalLab.pause(); window.tacticalLab.hit(false); window.tacticalLab.hit(true); });
-  await expect.poll(() => page.evaluate(() => window.tacticalLab.inspect().resistanceLabels.sort())).toEqual(["PLATED", "SHELTERED"]);
+  await page.evaluate(() => {
+    window.tacticalLab.pause();
+    window.tacticalLab.hit(false, true);
+    window.tacticalLab.hit(true, false);
+    window.tacticalLab.hit(true, true);
+  });
+  await expect.poll(() => page.evaluate(() => window.tacticalLab.inspect().resistanceLabels.sort())).toEqual(["PLATED", "SHELTERED", "SHELTERED"]);
   await page.locator("#field").screenshot({path: info.outputPath("resistance-feedback.png")});
   expect(errors).toEqual([]);
   await page.evaluate(() => window.tacticalLab.destroy());
