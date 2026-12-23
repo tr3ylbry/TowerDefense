@@ -12,7 +12,7 @@ import {
 import type { AmmoKind, EnemyKind, MapKind, Spawn, TowerKind } from "./content";
 import { MISSIONS, STANDALONE_MISSIONS } from "./missions";
 import type { MissionId } from "./missions";
-import { HARD_FIRST_CONTACT } from "./challenges";
+import { HARD_FIRST_CONTACT, blitzWaves, DIFFICULTY_LABELS } from "./challenges";
 import type { Difficulty } from "./challenges";
 
 import { EARLY_WAVE_LEAD, earlyWaveReward, spawnWarnings } from "./waves";
@@ -244,14 +244,14 @@ export class Simulation {
   get difficulty(): Difficulty {
     return this.selectedDifficulty;
   }
-  get waves() {
-    return this.selectedDifficulty === "hard"
-      ? HARD_FIRST_CONTACT
-      : MISSIONS[this.mission].waves;
+  get waves(): readonly import("./content").Wave[] {
+    if (this.selectedDifficulty === "hard") return HARD_FIRST_CONTACT;
+    const baseline = MISSIONS[this.mission].waves;
+    return this.selectedDifficulty === "blitz" ? blitzWaves(baseline) : baseline;
   }
   chooseDifficulty(difficulty: Difficulty): ActionResult {
     if (
-      (difficulty !== "normal" && difficulty !== "hard") ||
+      !Object.hasOwn(DIFFICULTY_LABELS, difficulty) ||
       this.phase !== "ready" ||
       (difficulty === "hard" && this.mission !== "first-contact")
     )
@@ -264,7 +264,7 @@ export class Simulation {
     this.restart();
     return {
       ok: true,
-      message: `${difficulty === "hard" ? "Hard challenge" : "Normal"} prepared.`,
+      message: `${DIFFICULTY_LABELS[difficulty]} prepared.`,
     };
   }
   pause(): void {
@@ -314,7 +314,7 @@ export class Simulation {
     this.phase = "ready";
     this.ticks = 0;
     this.accumulator = 0;
-    this.credits = 230;
+    this.credits = this.selectedDifficulty === "lean-start" ? 180 : 230;
     this.integrity = 3;
     this.kills = 0;
     this.speed = 1;
@@ -418,6 +418,8 @@ export class Simulation {
       };
     if (!Object.hasOwn(TOWERS, kind))
       return { ok: false, message: "Choose a crew member." };
+    if (this.selectedDifficulty === "no-growth" && (kind === "bush" || kind === "tree"))
+      return { ok: false, message: "No-growers challenge: income units are unavailable." };
     if (this.towers.some((tower) => tower.row === row && tower.col === col))
       return { ok: false, message: "That tile is already occupied." };
     const definition = TOWERS[kind];
