@@ -26,6 +26,7 @@ import type { Battlefield } from "./battlefield";
 import type { ArtManifest, ArtStyle } from "./assets";
 import { coverage, crewDetails, waveCallDetails } from "./guidance";
 import { laneThreats, placementWarning, threatAdvice } from "./game/threats";
+import candidate from "../scripts/release/candidate.json";
 import { upgradesFor, upgradeFor } from "./game/upgrades";
 import type { UpgradeId } from "./game/upgrades";
 
@@ -127,7 +128,7 @@ const tacticalReportMarkup = `
   </details>`;
 app.innerHTML = `
   <header class="site-header">
-    <a class="wordmark" href="${base}" aria-label="Astronauts vs Aliens home"><span class="brand-icon" aria-hidden="true">${helmet}</span><span class="wordmark-copy" aria-hidden="true"><span class="wordmark-astronauts">ASTRONAUTS</span><span class="wordmark-versus">vs</span><span class="wordmark-aliens">ALIENS</span><span class="edition">${ORIGINAL_COMPARISON ? "EXPEDITION 1.1" : "EXPEDITION RC 2"}</span></span></a>
+    <a class="wordmark" href="${base}" aria-label="Astronauts vs Aliens home"><span class="brand-icon" aria-hidden="true">${helmet}</span><span class="wordmark-copy" aria-hidden="true"><span class="wordmark-astronauts">ASTRONAUTS</span><span class="wordmark-versus">vs</span><span class="wordmark-aliens">ALIENS</span><span class="edition">${candidate.edition}</span></span></a>
     <nav aria-label="Main"><button id="campaign-nav" class="nav-button" aria-haspopup="dialog">Campaign ${actionArrow}</button><span id="mode-label" class="nav-active">Standalone</span><button id="guide-open" class="nav-button">Field Guide ${actionArrow}</button><a href="https://github.com/tr3ylbry/TowerDefense/tree/school-project-2019" target="_blank" rel="noopener noreferrer">The Original ${actionArrow}</a></nav>
     <span class="lab-mark">TREYDMARK<span>EXPERIMENTS IN PLAY</span></span>
   </header>
@@ -154,7 +155,7 @@ app.innerHTML = `
     <div class="dispatch" id="announcement" role="status" aria-live="polite" aria-atomic="true">Select a crew member to get started.</div>
     <footer><span><span class="footer-dot"></span> MADE FOR THE JOY OF BUILDING.</span><span>A school project, reimagined. <button id="credits-open">Meet the original team ${actionArrow}</button></span></footer>
   </main>
-  <dialog id="guide-dialog" aria-labelledby="guide-title"><button class="dialog-close" data-close aria-label="Close field guide">×</button><span class="eyebrow">FIELD GUIDE / 001</span><h2 id="guide-title">Every outpost starts<br>with a good plan.</h2><ol><li><strong>Deploy.</strong> Choose one of nine crew cards, then click or tap an empty tile. Tanks absorb 80% of ordinary fire: ${TOWERS.tars.name} ignores plating; plasma and explosives partially pierce it. Astro Joe X and Moon Zeus hit clusters; the Frontier Flagship fires three rounds into one lane.</li><li><strong>Fund the mission.</strong> Money Bushes produce 25 credits every 6 seconds; Money Trees produce 60 every 8. The outpost provides 30 every 5 seconds.</li><li><strong>Buy time.</strong> Asteroids block enemies. Place attackers behind them. Acid pools on Sky Bridge and The Nest prevent deployment, but aliens can cross them. Salvage returns 40% of a defender's cost.</li><li><strong>Hold the line.</strong> Clear four waves. An alien reaching the left edge costs one shield. Lose all three and the outpost falls.</li></ol><p>Use number keys 1–9 to select crew. Tab to the field, use arrow keys to move, and Enter or Space to place. P pauses, X selects salvage, and Escape cancels selection. Moving to another tab pauses the mission. N calls an eligible wave early.</p><p><strong>Choose your pace.</strong> After a wave finishes entering, Call next wave brings the next arrival to three game seconds from now. Gain two credits per whole second saved, up to 40 per wave. Later waves move earlier by the same amount; surviving aliens stay on the field. Each wave can pay once. Lane warnings show actual arrivals in the next five game seconds: an arrow for ordinary enemies, a diamond for plated Tanks, and !! for Gargantua.</p><p><strong>Read the field.</strong> Blue sparks mark resisted hits: plating or escort shelter. Mint impacts mark unresisted hits. An orange outline marks a defender taking damage; a triangle and critical label mark health below 30%. On phones, Enlarge field gives a closer view you can pan; Overview restores the whole field.</p><p><strong>Specialize and adapt.</strong> Select a deployed Astro Joe or Augie to inspect two paid upgrade paths; choose one per defender for this mission. Salvage refunds only the base unit price. Bridge Under Siege and Heart of the Swarm offer paid field tools with G and a visible cooldown button. Review Combat Analysis after a mission for damage, spending and income by defender type.</p><h3 class="guide-subtitle">Know the invaders</h3><div class="alien-guide">${Object.entries(
+  <dialog id="guide-dialog" aria-labelledby="guide-title"><button class="dialog-close" data-close aria-label="Close field guide">×</button><span class="eyebrow">FIELD GUIDE / 001</span><h2 id="guide-title">Every outpost starts<br>with a good plan.</h2><ol><li><strong>Deploy.</strong> Choose one of nine crew cards, then click or tap an empty tile. Tanks absorb 80% of ordinary fire: ${TOWERS.tars.name} ignores plating; plasma and explosives partially pierce it. Astro Joe X and Moon Zeus hit clusters; the Frontier Flagship fires three rounds into one lane.</li><li><strong>Fund the mission.</strong> Money Bushes produce 25 credits every 6 seconds; Money Trees produce 60 every 8. The outpost provides 30 every 5 seconds.</li><li><strong>Buy time.</strong> Asteroids block enemies. Place attackers behind them. Acid pools on Sky Bridge and The Nest prevent deployment, but aliens can cross them. Salvage returns 40% of a defender's cost.</li><li><strong>Hold the line.</strong> Clear four waves. An alien reaching the left edge costs one shield. Lose all three and the outpost falls.</li></ol><p>Use number keys 1–9 to select crew. Tab to the field, use arrow keys to move, and Enter or Space to place. P pauses, X selects salvage, and Escape cancels selection. Moving to another tab pauses the mission. N calls an eligible wave early.</p><p><strong>Choose your pace.</strong> After a wave finishes entering, Call next wave brings the next arrival to three game seconds from now. Gain two credits per whole second saved, up to 40 per wave. Later waves move earlier by the same amount; surviving aliens stay on the field. Each wave can pay once. Lane warnings show actual arrivals in the next five game seconds: an arrow for ordinary enemies, a diamond for plated Tanks, and !! for Gargantua.</p><p><strong>Read the field.</strong> Blue sparks mark resisted hits: plating or escort shelter. Mint impacts mark unresisted hits. An orange outline marks a defender taking damage; a triangle and critical label mark health below 30%. On phones, Enlarge field gives a closer view you can pan; Overview restores the whole field.</p><p><strong>Specialize and adapt.</strong> Select a deployed Astro Joe or Augie to inspect two paid upgrade paths; choose one per defender for this mission. Salvage returns 40% of the base price. Upgrade costs are nonrefundable. Bridge Under Siege and Heart of the Swarm offer paid field tools with G and a visible cooldown button. Review Combat Analysis after a mission for damage, spending and income by defender type.</p><h3 class="guide-subtitle">Know the invaders</h3><div class="alien-guide">${Object.entries(
     ENEMIES,
   )
     .map(
@@ -164,7 +165,7 @@ app.innerHTML = `
     .join(
       "",
     )}</div><div class="dialog-actions"><button class="primary-button" data-close>Back to the frontier ${actionArrow}</button></div></dialog>
-  <dialog id="credits-dialog" aria-labelledby="credits-title"><button class="dialog-close" data-close aria-label="Close credits">×</button><span class="eyebrow">THE ORIGINAL CREW / 2019</span><h2 id="credits-title">Built together.<br>Explored further.</h2><p>The Original Astronauts vs Aliens was created for CSC 335 by <strong>Adrian Bao, Mauricio Herrera, Trey Bryant, and Tim Lukau.</strong></p><p>This browser edition is Trey's independent continuation, exploring animation, interaction, and game systems. ${ORIGINAL_COMPARISON ? "Original art is retained from the school project; its external provenance is still being documented." : "This Expedition-only candidate excludes historical school artwork. Public distribution still requires ownership and identity review."} Expedition artwork illustrates all three environments, nine defenders, and six alien types, with simulation-driven articulated motion. Frontier Flagship is an original interpretation of the school unit named Millennium Falcon; the original name and artwork remain in the school history. ${ORIGINAL_COMPARISON ? "Use the art switch to compare the illustrations with the retained school assets." : "The complete original project and contributor history remain preserved in the linked repository."}</p><div class="dialog-actions"><a class="primary-button" href="https://github.com/tr3ylbry/TowerDefense/tree/school-project-2019" target="_blank" rel="noopener noreferrer">Explore the original project ${actionArrow}</a></div></dialog>
+  <dialog id="credits-dialog" aria-labelledby="credits-title"><button class="dialog-close" data-close aria-label="Close credits">×</button><span class="eyebrow">THE ORIGINAL CREW / 2019</span><h2 id="credits-title">Built together.<br>Explored further.</h2><p>The Original Astronauts vs Aliens was created for CSC 335 by <strong>Adrian Bao, Mauricio Herrera, Trey Bryant, and Tim Lukau.</strong></p><p>This browser edition is Trey's independent continuation, exploring animation, interaction, and game systems. ${ORIGINAL_COMPARISON ? "Original art is retained from the school project; its external provenance is still being documented." : "This Expedition-only prototype excludes historical school artwork. Public distribution still requires ownership and identity review."} Expedition artwork illustrates all three environments, nine defenders, and six alien types, with simulation-driven articulated motion. Frontier Flagship is an original interpretation of the school unit named Millennium Falcon; the original name and artwork remain in the school history. ${ORIGINAL_COMPARISON ? "Use the art switch to compare the illustrations with the retained school assets." : "The complete original project and contributor history remain preserved in the linked repository."}</p><div class="dialog-actions"><a class="primary-button" href="https://github.com/tr3ylbry/TowerDefense/tree/school-project-2019" target="_blank" rel="noopener noreferrer">Explore the original project ${actionArrow}</a></div></dialog>
   <dialog id="map-dialog" aria-labelledby="map-title"><button class="dialog-close" data-close aria-label="Close destinations">×</button><span class="eyebrow">THREE ORIGINAL FRONTIERS</span><h2 id="map-title">Choose your destination.</h2><p id="map-warning">Each destination has four waves and the full original roster.</p><div class="destination-list">${(
     Object.keys(MAPS) as MapKind[]
   )
@@ -330,9 +331,11 @@ function renderSelection(state: Snapshot): void {
           button.type = "button";
           button.className = "secondary-button";
           button.dataset.upgrade = choice.id;
-          button.textContent = `${choice.name} · ${choice.cost} credits`;
+          const stats = document.createElement("small");
+          stats.textContent = `${choice.damage} damage every ${choice.cooldown}s`;
+          button.append(`${choice.name} · ${choice.cost} credits`, stats);
           button.title = choice.description;
-          button.setAttribute("aria-label", `${choice.name}, ${choice.cost} credits. ${choice.description}`);
+          button.setAttribute("aria-label", `${choice.name}, ${choice.cost} credits. ${stats.textContent}. ${choice.description}`);
           upgradeBox.append(button);
         }
     }
@@ -342,7 +345,10 @@ function renderSelection(state: Snapshot): void {
     const choice = choices.find((item) => item.id === button.dataset.upgrade);
     button.disabled = state.phase !== "playing" || !choice || state.credits < choice.cost;
   });
-  const lines = [readout.title, readout.description, readout.status];
+  const status = installed
+    ? `Lane ${installed.row + 1}, tile ${installed.col + 1} · ${Math.ceil(installed.health)} health remaining`
+    : readout.status;
+  const lines = [readout.title, readout.description, status];
   const detailSignature = lines.join("|");
   if (detail.dataset.signature === detailSignature) return;
   detail.dataset.signature = detailSignature;
@@ -363,7 +369,6 @@ get("upgrade-options").addEventListener("click", (event) => {
   const result = simulation.upgrade(target.row, target.col, button.dataset.upgrade as UpgradeId);
   announce(result.message);
   render(simulation.snapshot());
-  renderSelection(simulation.snapshot());
   // Purchasing removes both branch buttons. Keep keyboard focus on the result
   // instead of dropping it on the document body while combat continues.
   if (result.ok) get("upgrade-options").querySelector<HTMLElement>("p")?.focus();
@@ -401,12 +406,15 @@ for (let row = 0; row < ROWS; row++) {
       cursor = null;
       renderSelection(simulation.snapshot());
     });
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       const installed = simulation.snapshot().towers.find((tower) => tower.row === row && tower.col === col);
       if (selected !== "salvage" && installed && upgradesFor(installed.kind).length) {
         upgradeTarget = { row, col };
         renderSelection(simulation.snapshot());
-        get("upgrade-options").scrollIntoView({ block: "nearest", inline: "nearest" });
+        const options = get("upgrade-options");
+        options.scrollIntoView({ block: "nearest", inline: "nearest" });
+        // Keyboard activation should land at the choices, even if neither is affordable.
+        if (event.detail === 0) options.querySelector("p")?.focus({ preventScroll: true });
         announce(installed.upgrade
           ? `${TOWERS[installed.kind].name}: ${upgradeFor(installed.kind, installed.upgrade)?.name}. Specialization already purchased.`
           : `${TOWERS[installed.kind].name} selected for specialization. Choose a path below the crew details.`);
@@ -468,7 +476,9 @@ function render(state: Snapshot): void {
   }
   showSaveWarning();
   const passed = laneThreats(state).filter((t) => t.passed);
+  const fieldTool = simulation.environmentAction();
   const signature = JSON.stringify([
+    fieldTool && Math.ceil(fieldTool.cooldown),
     ready,
     assetBusy,
     focused,
@@ -581,7 +591,6 @@ function render(state: Snapshot): void {
       ? `Call wave ${upcoming.number} early for ${upcoming.reward} credits`
       : "Call next wave early",
   );
-  const fieldTool = simulation.environmentAction();
   const fieldButton = get<HTMLButtonElement>("terrain-action");
   fieldButton.hidden = !fieldTool;
   fieldButton.disabled = assetBusy || !fieldTool?.available;
@@ -1307,6 +1316,14 @@ document.addEventListener("keydown", (event) => {
   if (key === "escape" && inspector.isOpen) {
     event.preventDefault();
     inspector.close(true);
+    return;
+  }
+  if (key === "escape" && upgradeTarget && !grid.inert) {
+    event.preventDefault();
+    const { row, col } = upgradeTarget;
+    upgradeTarget = null;
+    renderSelection(simulation.snapshot());
+    cells[row * COLS + col].focus();
     return;
   }
   if (event.repeat && ["n", "p", "x", "g"].includes(key)) return;

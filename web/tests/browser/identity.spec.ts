@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 test("Augie identity follows cards, stats, guide, keyboard placement and comparison", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#start")).toBeEnabled();
+  await expect(page.locator(".edition")).toHaveText("EXPEDITION 1.2 PROTOTYPE");
   const card = page.locator('[data-tower="tars"]');
   await expect(card).toHaveAccessibleName("Augie, 100 credits. Precision armor-piercing rounds ignore Tank plating.");
   await page.locator("#guide-open").click();

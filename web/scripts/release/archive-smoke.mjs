@@ -13,6 +13,7 @@ for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]) {
   await page.goto(url);await page.waitForFunction(()=>!document.querySelector('#start').disabled);
   const build=await (await page.request.get(new URL('build-info.json',url).href)).json();
   if(build.dirtyAtBuild||build.distribution!==`expedition-only-${candidate.identifier}`||await page.locator('#art-toggle').count())throw Error('Archive is dirty, differs from the configured distribution or offers excluded comparison');
+  if(await page.locator('.edition').innerText()!==candidate.edition)throw Error('Archive wordmark differs from the configured prototype');
   await page.locator('#guide-open').click();
   if(!(await page.locator('#guide-dialog').innerText()).includes('Augie ignores plating'))throw Error('Archive guide lost Augie armor advice');
   await page.keyboard.press('Escape');
