@@ -194,6 +194,11 @@ tacticalScroller.addEventListener("keydown", (event) => {
   event.preventDefault();
   tacticalScroller.scrollLeft += event.key === "ArrowRight" ? 80 : -80;
 });
+const wavePanel = document.querySelector<HTMLElement>(".wave-control")!;
+const waveTiming = get("wave-timing");
+window.addEventListener("resize", () => {
+  wavePanel.style.minHeight = "";
+});
 const directionSummary = document.querySelector<HTMLElement>("#direction-help summary")!;
 directionSummary.addEventListener("pointerdown", (event) => {
   // Live wave/coverage readouts can move this disclosure during a gesture.
@@ -600,8 +605,15 @@ function render(state: Snapshot): void {
     fieldButton.title = fieldTool.description;
   }
   const [timing, risk] = waveCallDetails(state);
-  get("wave-timing").textContent = timing;
-  get("wave-timing").hidden = !timing;
+  // The compact offer can expire between aiming and pressing, before pointer
+  // capture starts. Keep its measured space while firing help is in use.
+  if (threatBox.hidden || timing) {
+    wavePanel.style.minHeight = "";
+  } else if (!waveTiming.hidden) {
+    wavePanel.style.minHeight = `${wavePanel.offsetHeight}px`;
+  }
+  waveTiming.textContent = timing;
+  waveTiming.hidden = !timing;
   get("wave-risk").textContent = risk;
   get("incoming-summary").textContent = state.incoming.length
     ? state.incoming
