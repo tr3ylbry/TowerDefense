@@ -4,7 +4,9 @@ Status: ready for recruitment; **zero completed independent sessions**. Do not c
 
 ## Player setup
 
-Use the same recorded, verified modernization commit for all five sessions. On a computer with Node 22.12+ installed, open the repository's `web` folder, run `npm ci`, `npm run build`, then `npm run preview`, and open the printed Local URL. This uses the production build rather than development downloads. No accounts or API keys are needed. Keep hosting/publication separate. For a physical phone, use a deliberately arranged trusted local-network preview or a separately approved hosted game; localhost on the phone does not refer to the developer's computer.
+For Labs release testing, follow the [Expedition-only handoff](RELEASE_HANDOFF.md) and use `npm run build:release` and `npm run preview:release` on the chosen revision for all five sessions.
+
+For development sessions comparing artwork, use the same recorded, verified modernization commit for all five sessions. On a computer with Node 22.12+ installed, open the repository's `web` folder, run `npm ci`, `npm run build`, then `npm run preview`, and open the printed Local URL. This uses the production build rather than development downloads. No accounts or API keys are needed. Keep hosting/publication separate. For a physical phone, use a deliberately arranged trusted local-network preview or a separately approved hosted game; localhost on the phone does not refer to the developer's computer.
 
 Start fresh on Canyon, Expedition artwork, sound off, 1× speed. Respect the player's system motion preference; record it and any saved override. Close unrelated tabs or apps only with the player's agreement. Record whether the game was already cached, and note any loading problem separately from deployment time. Do not read the observer guide before playing. The only initial instruction is: “Try this game as if you found it online. Say what you are thinking.”
 

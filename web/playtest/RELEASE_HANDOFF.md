@@ -1,6 +1,6 @@
 # Expedition-only candidate handoff
 
-The current candidate is **RC.2**; the armor-piercing robot is **Augie** (the stable internal key is unchanged). Record the exact candidate revision from its build metadata, rather than reusing an rc.1 result.
+Choose the [release test build](../docs/INITIAL-PUBLIC-RELEASE.md#which-build-to-test) before starting. The preserved **RC.2** baseline and the **Expedition 1.2 tactical prototype** both feature Augie. Record the distribution and source revision from `build-info.json` for every session. Keep results for different builds separate.
 
 Use the existing [five-player kit](README.md), [protocol](../docs/PLAYTEST_PROTOCOL.md) and [anonymous results template](results-template.csv). All five independent P01–P05 sessions remain pending. Owner development play and automated runs do not fill a participant row.
 

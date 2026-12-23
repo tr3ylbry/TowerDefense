@@ -4,7 +4,7 @@
 
 [Play](#play) · [Tactical features](docs/EXPEDITION_1_2.md) · [Verification evidence](docs/EXPEDITION_1_2_REPAIR.md) · [Builds and packaging](#builds-and-packaging)
 
-The [Expedition 1.1 report](docs/EXPEDITION_1_1.md) and [RC.2 finalization record](docs/RELEASE_FINALIZATION.md) document the earlier baseline. The current package identifier is [`prototype-1.2`](scripts/release/candidate.json). Public release remains pending.
+The [Expedition 1.1 report](docs/EXPEDITION_1_1.md) and [RC.2 finalization record](docs/RELEASE_FINALIZATION.md) document the earlier baseline. The current package identifier is [`prototype-1.2`](scripts/release/candidate.json). The [initial public release plan](docs/INITIAL-PUBLIC-RELEASE.md) tracks the original scope, build selection, acceptance checks and remaining work for Treydmark Labs. Publication is pending.
 
 ## Run locally
 
