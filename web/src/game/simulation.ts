@@ -81,6 +81,7 @@ export interface MissionEconomy {
 export interface DefenderCombatStats {
   kind: TowerKind;
   deployed: number;
+  spent: number;
   lost: number;
   salvaged: number;
   effectiveDamage: number;
@@ -92,7 +93,7 @@ function emptyDefenderStats(): Record<TowerKind, DefenderCombatStats> {
   const stats = {} as Record<TowerKind, DefenderCombatStats>;
   for (const kind of Object.keys(TOWERS) as TowerKind[])
     stats[kind] = {
-      kind, deployed: 0, lost: 0, salvaged: 0,
+      kind, deployed: 0, spent: 0, lost: 0, salvaged: 0,
       effectiveDamage: 0, armoredDamage: 0, finishingBlows: 0, income: 0,
     };
   return stats;
@@ -198,6 +199,7 @@ export class Simulation {
   private lastDamager = new Map<number, TowerKind>();
   private terrainCooldown = 0;
   private terrainActive = 0;
+  private specialSpending = { upgrades: 0, terrain: 0 };
   private bossStrikes = new Map<number, number>();
   private wave = 0;
   private events: GameEvent[] = [];
@@ -248,6 +250,12 @@ export class Simulation {
   }
 
   /** Caller receives copies, never mutable simulation internals. */
+  extraSpending(): { upgrades: number; terrain: number } {
+    return { ...this.specialSpending };
+  }
+  get startingCredits(): number {
+    return this.selectedDifficulty === "lean-start" ? 180 : 230;
+  }
   tacticalReport(): DefenderCombatStats[] {
     return (Object.keys(TOWERS) as TowerKind[]).map((kind) => ({
       ...this.defenderStats[kind],
@@ -333,7 +341,7 @@ export class Simulation {
     this.phase = "ready";
     this.ticks = 0;
     this.accumulator = 0;
-    this.credits = this.selectedDifficulty === "lean-start" ? 180 : 230;
+    this.credits = this.startingCredits;
     this.integrity = 3;
     this.kills = 0;
     this.speed = 1;
@@ -354,6 +362,7 @@ export class Simulation {
     this.lastDamager.clear();
     this.terrainCooldown = 0;
     this.terrainActive = 0;
+    this.specialSpending = { upgrades: 0, terrain: 0 };
     this.bossStrikes.clear();
     this.wave = 0;
     this.events = [];
@@ -391,6 +400,7 @@ export class Simulation {
     this.credits -= action.cost;
     // Count field-tool purchases in the existing spending ledger so credits reconcile.
     this.economy.spent += action.cost;
+    this.specialSpending.terrain += action.cost;
     if (this.mission === "bridge-under-siege") {
       this.terrainCooldown = 23;
       this.terrainActive = 6;
@@ -506,6 +516,7 @@ export class Simulation {
     this.economy.spent += definition.cost;
     this.economy.purchases++;
     this.defenderStats[kind].deployed++;
+    this.defenderStats[kind].spent += definition.cost;
     this.towers.push({
       id: this.nextId++,
       kind,
@@ -539,6 +550,8 @@ export class Simulation {
       return { ok: false, message: `Need ${definition.cost - this.credits} more credits for ${definition.name}.` };
     this.credits -= definition.cost;
     this.economy.spent += definition.cost;
+    this.specialSpending.upgrades += definition.cost;
+    this.defenderStats[tower.kind].spent += definition.cost;
     tower.upgrade = definition.id;
     this.events.push({ type: "upgraded", row, x: col + 0.5, entityId: tower.id, kind: tower.kind });
     return { ok: true, message: `${TOWERS[tower.kind].name} specialized: ${definition.name} for ${definition.cost} credits.` };
