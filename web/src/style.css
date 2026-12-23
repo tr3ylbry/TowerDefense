@@ -2853,6 +2853,13 @@ dialog li {
   margin: 0;
   color: var(--mint);
 }
+@media (max-width: 700px) {
+  /* Refund previews must not shorten the page under a held pointer and move
+     the battlefield between pointer-down and pointer-up. */
+  html:has(#salvage[aria-pressed="true"]) #selected-detail small {
+    min-height: 3lh;
+  }
+}
 .crew-detail-actions {
   display: flex;
   gap: 8px;

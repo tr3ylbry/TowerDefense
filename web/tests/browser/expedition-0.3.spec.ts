@@ -372,6 +372,28 @@ test("mission receipts explain actual spending and reset with the mission", asyn
         .locator("#overlay")
         .screenshot({ path: info.outputPath("mission-ledger-phone.png") });
   }
+  await page.locator("#tactical-report summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#tactical-rows")).toContainText("Astro Joe");
+  await expect(page.locator("#tactical-rows tr")).toHaveCount(1);
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport);
+    const scroller = page.getByRole("region", { name: "Scrollable defender performance table" });
+    await scroller.focus();
+    await expect(scroller).toBeFocused();
+    await expect(scroller).toBeInViewport();
+    const width = await scroller.evaluate((element) => ({ inner: element.scrollWidth, outer: element.clientWidth }));
+    if (viewport.width < 900) {
+      expect(width.inner).toBeGreaterThan(width.outer);
+      await page.keyboard.press("ArrowRight");
+      await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    }
+    const overlay = await page.locator("#overlay").boundingBox();
+    const report = await page.locator("#tactical-report").boundingBox();
+    expect(report!.x).toBeGreaterThanOrEqual(overlay!.x);
+    expect(report!.x + report!.width).toBeLessThanOrEqual(overlay!.x + overlay!.width + 1);
+    await page.screenshot({path: info.outputPath(`combat-report-${viewport.width}.png`), fullPage: true});
+  }
   await page.locator("#start").click();
   await expect(page.locator("#mission-receipt")).not.toBeVisible();
   await expect(page.locator("#credits")).toHaveText("230");

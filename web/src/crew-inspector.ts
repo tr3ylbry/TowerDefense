@@ -96,10 +96,16 @@ export class CrewInspector {
     const height = viewport?.height ?? window.innerHeight;
     const zoom = Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
     this.panel.style.maxWidth = `${(width - 16) / zoom}px`;
-    this.panel.style.maxHeight = `${(height - 16) / zoom}px`;
+    // Expanded specialization stats can exceed a short landscape viewport. Keep
+    // the trigger outside the popover so hover cannot intercept its own click.
+    const above = Math.max(0, anchor.top - top - 16);
+    const below = Math.max(0, top + height - anchor.bottom - 16);
+    const placeAbove = above >= below;
+    this.panel.style.maxHeight = `${Math.max(44, placeAbove ? above : below) / zoom}px`;
     const box = this.panel.getBoundingClientRect();
     const x = Math.max(left + 8, Math.min(anchor.right - box.width, left + width - box.width - 8));
-    const y = Math.max(top + 8, Math.min(anchor.top - box.height - 8, top + height - box.height - 8));
+    const desiredY = placeAbove ? anchor.top - box.height - 8 : anchor.bottom + 8;
+    const y = Math.max(top + 8, Math.min(desiredY, top + height - box.height - 8));
     this.panel.style.left = `${x / zoom}px`;
     this.panel.style.top = `${y / zoom}px`;
   }

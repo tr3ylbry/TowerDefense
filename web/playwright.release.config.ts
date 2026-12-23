@@ -5,6 +5,7 @@ import full from "./playwright.config";
 // They remain unchanged in the full-development matrix. Release equivalents cover
 // controls/loading/combat without presenting a comparison that is not distributed.
 const comparisonOrFixture = [
+  "defender articulation render fixture",
   "joint poses animate", "both anatomy pilots animate", "all six illustrated aliens walk",
   "defers comparison and other environments", "slow artwork pauses live play",
   "failed comparison can cancel", "first-play guidance distinguishes",

@@ -203,6 +203,7 @@ export class Simulation {
   private terrainActive = 0;
   private specialSpending = { upgrades: 0, terrain: 0 };
   private bossStrikes = new Map<number, number>();
+  private bossWarnings = new Set<number>();
   private wave = 0;
   private events: GameEvent[] = [];
 
@@ -366,6 +367,7 @@ export class Simulation {
     this.terrainActive = 0;
     this.specialSpending = { upgrades: 0, terrain: 0 };
     this.bossStrikes.clear();
+    this.bossWarnings.clear();
     this.wave = 0;
     this.events = [];
   }
@@ -800,6 +802,7 @@ export class Simulation {
         if (last) this.defenderStats[last].finishingBlows++;
         this.lastDamager.delete(enemy.id);
         this.bossStrikes.delete(enemy.id);
+        this.bossWarnings.delete(enemy.id);
         this.kills++;
         this.credits += ENEMIES[enemy.kind].reward;
         this.economy.bounties += ENEMIES[enemy.kind].reward;
@@ -824,12 +827,18 @@ export class Simulation {
         )
         .sort((a, b) => b.col - a.col)[0];
       enemy.attacking = Boolean(blocker);
-      const priorContactCooldown = enemy.cooldown;
       enemy.cooldown = Math.max(0, enemy.cooldown - STEP);
+      // Reacquiring a blocker after an expired cooldown must still give the
+      // player the full telegraph. A lost contact cancels that warning.
+      if (!blocker) this.bossWarnings.delete(enemy.id);
       if (blocker && this.mission === "heart-of-the-swarm" &&
-        enemy.kind === "gargantua" && priorContactCooldown > 0.8 &&
-        this.bossCharging(enemy.id))
+        enemy.kind === "gargantua" &&
+        (this.bossStrikes.get(enemy.id) ?? 0) % 3 === 2 &&
+        enemy.cooldown <= 0.8 + 1e-9 && !this.bossWarnings.has(enemy.id)) {
+        enemy.cooldown = 0.8;
+        this.bossWarnings.add(enemy.id);
         this.events.push({ type: "boss-warning", row: enemy.row, x: enemy.x, entityId: enemy.id });
+      }
       if (blocker) {
         if (enemy.cooldown < 1e-9) {
           blocker.health -= definition.damage;
@@ -857,6 +866,7 @@ export class Simulation {
             const strikes = (this.bossStrikes.get(enemy.id) ?? 0) + 1;
             this.bossStrikes.set(enemy.id, strikes);
             if (strikes % 3 === 0) {
+              this.bossWarnings.delete(enemy.id);
               for (const neighbor of this.towers) {
                 if (neighbor.id === blocker.id || neighbor.health <= 0 ||
                     Math.abs(neighbor.row - enemy.row) !== 1 ||
@@ -888,6 +898,7 @@ export class Simulation {
         enemy.health = 0;
         this.lastDamager.delete(enemy.id);
         this.bossStrikes.delete(enemy.id);
+        this.bossWarnings.delete(enemy.id);
         this.events.push({ type: "breach", row: enemy.row, x: 0 });
       }
     }

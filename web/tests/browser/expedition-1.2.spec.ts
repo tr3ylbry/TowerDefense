@@ -1,4 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { isBlocked } from "../../src/game/content";
+
+declare global {
+  interface Window {
+    observedBoss: { row: number; warned: boolean; slammed: boolean };
+  }
+}
 
 async function openMission(page: import("@playwright/test").Page, id: string, difficulty = "normal") {
   await page.goto("/");
@@ -57,8 +64,111 @@ test("deployed Astro Joe has two mutually exclusive in-mission upgrade paths", a
   await expect(page.locator("#credits")).toHaveText("115");
   await expect(page.locator("#upgrade-options")).toContainText("Specialized: Rapid Cadence");
   await expect(page.locator("#upgrade-options button")).toHaveCount(0);
+  await expect(page.locator("#upgrade-options p")).toBeFocused();
   await page.locator("#crew-stats-toggle").click();
+  const trigger = await page.locator("#crew-stats-toggle").boundingBox();
+  const panel = await page.locator("#crew-stats").boundingBox();
+  expect(panel!.y + panel!.height <= trigger!.y || panel!.y >= trigger!.y + trigger!.height).toBe(true);
   await expect(page.locator("#crew-stats")).toContainText("Rapid Cadence");
+});
+
+for (const viewport of [
+  { width: 1280, height: 900 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+]) test(`Augie specialization, Unit Stats and salvage stay reachable at ${viewport.width}x${viewport.height}`, async ({ page }, info) => {
+  await page.setViewportSize(viewport);
+  await page.goto("/");
+  await page.locator("#start").click();
+  await page.locator('[data-tower="tars"]').click();
+  await page.getByRole("gridcell", { name: "Lane 1, tile 1, empty", exact: true }).click();
+  await page.getByRole("gridcell", { name: /^Lane 1, tile 1, Augie/ }).click();
+  await page.locator('[data-upgrade="rail"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#upgrade-options p")).toBeFocused();
+  await expect(page.getByRole("gridcell", { name: /^Lane 1, tile 1, Augie \(Heavy Rail\)/ })).toBeVisible();
+  await page.locator("#crew-stats-toggle").click();
+  await expect(page.locator("#crew-stats")).toContainText("Heavy Rail");
+  const anchor = await page.locator("#crew-stats-toggle").boundingBox();
+  const readout = await page.locator("#crew-stats").boundingBox();
+  expect(readout!.y + readout!.height <= anchor!.y || readout!.y >= anchor!.y + anchor!.height).toBe(true);
+  await expect(page.locator("#crew-stats")).toContainText("70 per round");
+  await expect(page.locator("#crew-stats")).toContainText("1.3s");
+  await expect(page.locator("#crew-stats")).toContainText("100%");
+  await page.screenshot({ path: info.outputPath("augie-unit-stats.png"), fullPage: true });
+  await page.keyboard.press("Escape");
+  await page.locator("#salvage").click();
+  await page.getByRole("gridcell", { name: /^Lane 1, tile 1, Augie \(Heavy Rail\)/ }).click();
+  await expect(page.getByRole("gridcell", { name: "Lane 1, tile 1, empty", exact: true })).toBeVisible();
+  await expect(page.locator("#announcement")).toContainText("40 credits");
+});
+
+test("natural Nest combat telegraphs a boss slam, preserves pause and exposes the acid tool", async ({ page }, info) => {
+  test.setTimeout(150_000);
+  await page.addInitScript(() => localStorage.setItem("ava-campaign", JSON.stringify({ version: 1,
+    best: Object.fromEntries(["first-contact", "canyon-escalation", "broken-ground", "bridge-under-siege", "into-the-nest"]
+      .map((id) => [id, { stars: 3, shields: 3, duration: 100, kills: 33 }])) })));
+  await openMission(page, "heart-of-the-swarm");
+  await page.evaluate(() => {
+    const observed = { row: 0, warned: false, slammed: false };
+    Object.assign(window, { observedBoss: observed });
+    for (const id of ["incoming-summary", "announcement"]) {
+      const element = document.getElementById(id)!;
+      new MutationObserver(() => {
+        const text = element.textContent ?? "";
+        const match = text.match(/L(\d) !! Gargantua/);
+        if (match && !observed.row) observed.row = Number(match[1]);
+        if (text.includes("Gargantua charging")) observed.warned = true;
+        if (text.includes("Gargantua slammed")) observed.slammed = true;
+      }).observe(element, { childList: true, subtree: true, characterData: true });
+    }
+  });
+  const read = () => page.evaluate(() => window.observedBoss);
+  await expect(page.locator("#terrain-action")).toBeEnabled();
+  await page.locator("#terrain-action").click();
+  await expect(page.locator("#terrain-action")).toBeDisabled();
+  await page.locator("#speed").click();
+  const columns = Array.from({length: 6}, (_, row) => Array.from({length: 9}, (_, col) => col)
+    .filter((col) => !isBlocked("nest", row, col)).map((col) => col + 1));
+  const deadline = Date.now() + 110_000;
+  let lured = false;
+  while (Date.now() < deadline && !(await read()).slammed) {
+    const observed = await read();
+    if (observed.row && !lured) {
+      await page.locator("#salvage").click();
+      const guns = page.getByRole("gridcell", { name: new RegExp(`^Lane ${observed.row}, tile \\d, (Astro Joe|Augie)`) });
+      while (await guns.count()) await guns.first().click();
+      for (const row of [observed.row - 1, observed.row, observed.row + 1].filter((row) => row >= 1 && row <= 6)) {
+        await page.locator('[data-tower="wall"]').click();
+        const tile = columns[row - 1].at(-1)!;
+        await page.getByRole("gridcell", {name:`Lane ${row}, tile ${tile}, empty`, exact:true}).click();
+      }
+      lured = true;
+    }
+    if (!lured) {
+      for (const [kind, cost, rank] of [["astro", 50, 0], ["tars", 100, 1]] as const) {
+        for (let row = 1; row <= 6; row++) {
+          if (Number(await page.locator("#credits").innerText()) < cost) break;
+          const cell = page.getByRole("gridcell", { name:`Lane ${row}, tile ${columns[row - 1][rank]}, empty`, exact:true });
+          if (await cell.count()) { await page.locator(`[data-tower="${kind}"]`).click(); await cell.click(); }
+        }
+      }
+      if (await page.locator("#call-wave").isEnabled()) await page.keyboard.press("n");
+    }
+    if ((await read()).warned && !(await read()).slammed) {
+      await page.keyboard.press("p");
+      await expect(page.locator("#status")).toHaveText("Mission paused");
+      await page.waitForTimeout(200);
+      expect((await read()).slammed).toBe(false);
+      await page.keyboard.press("p");
+      await page.locator("#phaser").screenshot({path:info.outputPath("natural-boss-warning.png")});
+    }
+    await page.waitForTimeout(100);
+  }
+  expect(lured).toBe(true);
+  expect((await read()).warned).toBe(true);
+  expect((await read()).slammed).toBe(true);
+  await info.attach("observed-natural-boss", {body:JSON.stringify(await read()),contentType:"application/json"});
 });
 
 test("authored Bridge field costs credits, recharges in game time and pauses", async ({ page }) => {

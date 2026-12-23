@@ -1,0 +1,51 @@
+# Expedition 1.2 repair and verification
+
+## Boundary and starting evidence
+
+Repair starts at `bc306ba9a12d01dc230d36aecaccf44b34e927f5` on `feat/tactical-expansion-six-features`, draft [PR #8](https://github.com/tr3ylbry/TowerDefense/pull/8). Stable `modernization` and RC.2 remain at `d890e976c6c3d74e057c2e8a377aad8ef4f7f586`. The stable checkout's unrelated uncommitted release documentation was left untouched; repairs use a separate worktree.
+
+The intermediate TS6133 unused `hard` error was already repaired: the starting head passed its fast workflow and clean local check (248 rules, strict TypeScript and both builds). [The original browser workflow](https://github.com/tr3ylbry/TowerDefense/actions/runs/51217748245) was queued when inspected, with no failed job/step to diagnose. Queued checks and canceled superseded runs are not code failures. Final workflow results belong to the exact-head checks linked from PR #8; this report does not turn pending jobs into passes.
+
+## Confirmed repairs
+
+| Defect | Cause and correction | Regression evidence |
+| --- | --- | --- |
+| Gargantua could slam without warning after interrupted contact | Warning depended on crossing one cooldown threshold while touching a defender. Reacquiring after that threshold skipped the event entirely. Track one warning per charge, require the full 0.8 game seconds, cancel on lost contact, and clear state on strike, death, breach and restart. | Two new contact regressions failed before repair. Integrated tests cover pause, double speed, adjacent/range exclusions, death and restart; a natural seeded Nest browser encounter uses ordinary placement/salvage commands and observes the warning before the slam. |
+| Purchased upgrade dropped keyboard focus | Replacing the two branch buttons removed the focused element. Focus the specialization result after a successful purchase. | Astro Joe purchase and Augie Heavy Rail checks assert result focus, actual Unit Stats, accessible specialization label and base-price salvage. |
+| Weapon/body joint drift | Arm placement used static art height while the body applied breathing scale. Compute weapon size and joint from the final body display transform. | Actual production renderer fixture checks joint coordinates/scale through real seeded shots, frozen pause, reduced motion, three art switches/restarts, four bounded cached textures and destruction. |
+| Expanded Unit Stats could intercept its own button | The landscape popover was clamped to almost the whole viewport, covering its trigger on mouse hover. Place it above/below the trigger in the larger available space and scroll excess content. | The compact landscape test reproduced the pointer interception before repair. Desktop/portrait/landscape tests check specialization, stats, focus and salvage. |
+| Compact portrait salvage lost its first click | Pointer preview shortened the readout/page, causing scroll clamping and moving the field between pointer-down and pointer-up. The down target was canvas and up target was the defender, so no cell click fired. Reserve three status lines while salvage is selected on narrow layouts. | Recorded pointer sequence established the cause; the same unchanged placement/salvage sequence passes at 390×844 after repair. No forced clicks or retries added. |
+| Prototype distribution still identified itself as RC.2 | Shared candidate configuration and archive smoke script retained the stable release identity. Use `prototype-1.2` and make archive smoke compare the exact configured identifier. | Clean production/archive verification must check that identifier; existing RC.2 evidence remains in the stable checkout. |
+| Vite development-server security advisory | Pinned Vite 8.3.5 falls within [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). Update only Vite to the patched 8.3.7 line and its required lockfile changes. No major upgrades. | Clean install, audit and both builds are required after the patch. The patched install reported zero vulnerabilities. |
+
+Charging now has a static `SLAM CHARGING` label in addition to the ring and live-region announcement. Labels are reused, hidden when the charge ends, and destroyed with their enemy. Destroying the battlefield also releases weapon-part and warning-label maps.
+
+## Six features and preservation
+
+All six prototype slices remain: No-growers/Lean Launch/Blitz, Bridge/Nest paid tools, two articulated defenders, escort/slam abilities, four mutually exclusive upgrade branches, and per-kind combat analysis. Normal save version 1, ratings/unlocks, speed, original Hard isolation, all nine defenders/six aliens/six missions and full Original comparison stay in scope of the retained suite.
+
+Historical preservation still requires exact school source/raster bytes and all 419 Original frames. Seven explicitly reviewed new/modified gameplay/presentation sources have exact Git blob hashes and individual review notes in `art-source/expedition-1.2/reviewed-source-blobs.json`. The verifier rejects any changed bytes outside that record, missing reviews or missing sources. All other prior rule/campaign/pose sources still match the historical baseline plus exact approved Augie presentation edits. The repaired simulation hash was updated only after reviewing the telegraph change; no blanket source exclusion was introduced.
+
+Release verification retains its runtime allowlist, source/provenance chains, 248 articulated alien poses, 67 excluded school rasters, five replacement SVG projectiles, all 36 frozen standalone parity runs, and four offline animation-tool tests. Development-only renderer fixtures are not distributed; their production equivalent remains real placement/combat and Unit Stats coverage in both configurations. Existing assertions and browser projects remain enabled.
+
+## Validation plan and evidence
+
+The final suite contains **254 rule tests**, **88 full browser scenarios per engine (264 checks)** and **72 Expedition-only scenarios per engine (216 checks)**: **480 required browser checks**, plus types, both builds, integrity/provenance, animation preservation, parity and extracted-archive smoke. Tests retain their existing timeouts. The new natural boss encounter has its own bounded 150-second budget for an actual mission; it does not change an existing timeout.
+
+Local exploration initially used two workers and timed out in seven old scenarios under concurrent rendering. Those incomplete-run records are diagnostic, not a passing matrix. All 15 focused Chromium scenarios then passed serially with the original assertions/timeouts. The production-renderer fixture and the three upgraded Augie layouts passed focused checks. The natural Nest warning/pause/slam encounter passed in Chromium. The added Combat Analysis assertions require keyboard disclosure, one retained defender row, bounded report width, horizontal keyboard scrolling and reachable result controls across three layouts.
+
+macOS Firefox installed successfully but failed before page creation with `Could not find profile folder`, including with a canonical temporary directory. No browser security setting was disabled. An existing local Linux QA container contains the exact Playwright 1.64.1 browsers, Node 24, Pillow and virtual audio; it provides the complete browser matrix independently of that host failure. Final results, exact source revision and any remaining failures are reported in the PR and final verification receipt. A container/browser pass is emulated technical coverage, not a physical phone or spoken-output screen-reader session.
+
+For an exact-revision run, clone the committed feature branch, run `npm ci`, `npm run check`, `npm run build:release`, `npm run verify:release:assets`, `node scripts/release/standalone-parity.cjs`, `python3 scripts/release/verify-preservation.py`, `python3 scripts/test_animation_tools.py`, then both existing Playwright configurations with one worker and real virtual audio. Package with `npm run package:release`, validate extracted file hashes/inventory, run `scripts/release/archive-smoke.mjs` against `/site/`, then clean-build/package again and require identical archive bytes. Do not use dirty builds as exact-revision evidence.
+
+The optional macOS `fsevents` install-script approval warning is separate from the security advisory; no script approval or warning suppression was added. Vite's existing future native-config-loader warnings do not fail TypeScript/build and were not suppressed.
+
+## Deterministic balance observations
+
+`node scripts/research/tactical-1.2.cjs` writes the source-hashed [675-run study](../reports/expedition-1.2/research/tactical-balance.json): six missions, Normal/three new variants plus First Contact Hard, three public-command policies, three seeds and three earned-credit tactics. It produced **479 wins / 196 losses**, 2,423 purchased upgrades and 603 field activations. Every final credit ledger, report spending/income/loss total and finishing-blow bound reconciled.
+
+Piercing and plasma/mixed policies demonstrate a viable route in every tested mission/variant; no tested variant is impossible. A one-time cheap formation generally loses; Broken Ground is an existing exception (two of three baseline seeds), and paid upgrades can rescue some cheap formations. No numerical balance retuning was justified by these diagnostics. No-growers does not change these particular policies because they intentionally buy no plants. They do not exercise boss contact: strong sustained fire kills bosses before reaching defenders. Controlled integration tests and the separate natural-contact browser encounter cover that ability instead. These are reproducible policy diagnostics, not estimates of player difficulty, upgrade preference or enjoyment.
+
+## Remaining promotion gates
+
+Keep PR #8 draft until its exact final head passes the complete matrix and visual review. A successful technical prototype package does not approve merging, promoting a new RC, deployment or publication. Actual first-time-player observations, final physical iPhone/touch/audio interruption sessions, spoken-output assistive-technology checks and prior rights/hosting decisions remain external. No new human/device/legal approval is inferred from these repairs. Nothing is deployed or publicly released by this workflow.

@@ -9,6 +9,7 @@ blob_sha=lambda b:hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest(
 approved_path=ROOT/'art-source/expedition-1.2/reviewed-source-blobs.json'
 approved=json.loads(approved_path.read_text()) if approved_path.exists() else {"baseline":BASE,"sources":{}}
 assert approved['baseline']==BASE
+assert set(approved.get('reviewNotes',{}))==set(approved['sources']),"Every approved extension needs a specific review record"
 checked_expansion={}
 unchanged={}
 presentation=json.loads((ROOT/'art-source/release-finalization/presentation-changes.json').read_text())
@@ -22,7 +23,7 @@ for directory in ['src/game','src/campaign']:
   if relative in approved['sources']:
    data=p.read_bytes()
    assert blob_sha(data)==approved['sources'][relative],f"Unreviewed gameplay source: {relative}"
-   checked_expansion[relative]={'gitBlobSha1':blob_sha(data),'sha256':sha(data),'reviewRequired':True}
+   checked_expansion[relative]={'gitBlobSha1':blob_sha(data),'sha256':sha(data),'reviewed':True,'reviewNotes':approved['reviewNotes'][relative]}
    continue
   old=subprocess.check_output(['git','show',f'{BASE}:web/{relative}'],cwd=ROOT)
   expected=old.decode()

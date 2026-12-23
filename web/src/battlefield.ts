@@ -73,6 +73,7 @@ export function mountBattlefield(options: Options): Battlefield {
   const towerSprites = new Map<number, Phaser.GameObjects.Sprite>();
   const towerWeaponParts = new Map<number, Phaser.GameObjects.Image>();
   const enemySprites = new Map<number, Phaser.GameObjects.Sprite>();
+  const enemyChargeLabels = new Map<number, Phaser.GameObjects.Text>();
   const bulletSprites = new Map<number, Phaser.GameObjects.Image>();
   const worldX = (x: number) => FIELD.x + x * FIELD.cellWidth;
   const worldY = (row: number) => FIELD.y + (row + 0.5) * FIELD.cellHeight;
@@ -590,29 +591,6 @@ export function mountBattlefield(options: Options): Battlefield {
                       ? 3
                       : 5),
         );
-        if (artwork && rig) {
-          let arm = towerWeaponParts.get(tower.id);
-          if (!arm) {
-            const [left, top, width, height] = rig.rig.partBounds;
-            arm = this.add.image(0, 0, rig.weaponKey)
-              .setOrigin((rig.rig.jointX - left) / width, (rig.rig.jointY - top) / height)
-              .setDepth(4.5);
-            towerWeaponParts.set(tower.id, arm);
-          }
-          const factorX = artwork.width / rig.rig.sourceWidth;
-          const factorY = artwork.height / rig.rig.sourceHeight;
-          arm.setDisplaySize(
-            rig.rig.partBounds[2] * factorX,
-            rig.rig.partBounds[3] * factorY,
-          ).setPosition(
-            sprite.x + (rig.rig.jointX - rig.rig.sourceWidth * 0.5) * factorX,
-            sprite.y + (rig.rig.jointY - rig.rig.sourceHeight * artwork.foot) * factorY,
-          ).setAngle(defenderWeaponAngle(
-            Math.max(0, (sprite.getData("recoilUntil") ?? 0) - visualTime),
-            rig.rig.maxDegrees,
-            !animate,
-          ));
-        }
         if (artwork) {
           const breath =
             animate && tower.kind !== "wall" && tower.kind !== "falcon"
@@ -640,6 +618,29 @@ export function mountBattlefield(options: Options): Battlefield {
             (sprite.anims.currentAnim?.key.endsWith("-fire")
               ? Math.max(1, duration / (definition.cooldown * 800))
               : 1);
+        }
+        if (artwork && rig) {
+          let arm = towerWeaponParts.get(tower.id);
+          if (!arm) {
+            const [left, top, width, height] = rig.rig.partBounds;
+            arm = this.add.image(0, 0, rig.weaponKey)
+              .setOrigin((rig.rig.jointX - left) / width, (rig.rig.jointY - top) / height)
+              .setDepth(4.5);
+            towerWeaponParts.set(tower.id, arm);
+          }
+          const factorX = sprite.displayWidth / rig.rig.sourceWidth;
+          const factorY = sprite.displayHeight / rig.rig.sourceHeight;
+          arm.setDisplaySize(
+            rig.rig.partBounds[2] * factorX,
+            rig.rig.partBounds[3] * factorY,
+          ).setPosition(
+            sprite.x + (rig.rig.jointX - rig.rig.sourceWidth * 0.5) * factorX,
+            sprite.y + (rig.rig.jointY - rig.rig.sourceHeight * artwork.foot) * factorY,
+          ).setAngle(defenderWeaponAngle(
+            Math.max(0, (sprite.getData("recoilUntil") ?? 0) - visualTime),
+            rig.rig.maxDegrees,
+            !animate,
+          ));
         }
         if (tower.windup > 0) {
           if (artwork && tower.kind === "zeus") {
@@ -732,6 +733,8 @@ export function mountBattlefield(options: Options): Battlefield {
       for (const [id, sprite] of enemySprites)
         if (!activeEnemies.has(id)) {
           enemySprites.delete(id);
+          enemyChargeLabels.get(id)?.destroy();
+          enemyChargeLabels.delete(id);
           if (
             state.phase !== "ready" &&
             sprite.x > FIELD.x &&
@@ -826,9 +829,22 @@ export function mountBattlefield(options: Options): Battlefield {
             Math.abs(ally.x - enemy.x) <= 0.9))
           this.bars.lineStyle(2, 0xa1f0d4, 0.6)
             .strokeEllipse(sprite.x, worldY(enemy.row) + 3, 90, 52);
-        if (state.mission === "heart-of-the-swarm" && simulation.bossCharging(enemy.id))
+        const charging = enemy.kind === "gargantua" && simulation.bossCharging(enemy.id);
+        let chargeLabel = enemyChargeLabels.get(enemy.id);
+        if (charging) {
           this.bars.lineStyle(3, 0xffba8c, 0.9)
             .strokeCircle(sprite.x - 19, worldY(enemy.row) + 4, 26);
+          if (!chargeLabel) {
+            chargeLabel = this.add.text(0, 0, "SLAM CHARGING", {
+              fontFamily: "monospace", fontSize: "12px", color: "#ffe2c5",
+              backgroundColor: "#132c38", padding: { x: 4, y: 3 },
+            }).setOrigin(0.5).setDepth(9);
+            enemyChargeLabels.set(enemy.id, chargeLabel);
+          }
+          chargeLabel.setPosition(Math.min(FIELD.width - 65, Math.max(65, sprite.x)),
+            worldY(enemy.row) - 48);
+        }
+        chargeLabel?.setVisible(charging);
         if (strike > 0)
           this.bars
             .lineStyle(2, 0xf1be8f, 0.85)
@@ -1229,7 +1245,9 @@ export function mountBattlefield(options: Options): Battlefield {
       (game.scene.getScene("Battlefield") as BattleScene).prepare(map, style),
     destroy: () => {
       towerSprites.clear();
+      towerWeaponParts.clear();
       enemySprites.clear();
+      enemyChargeLabels.clear();
       bulletSprites.clear();
       game.destroy(true);
     },

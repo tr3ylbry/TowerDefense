@@ -3,6 +3,7 @@ import {chromium,webkit} from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 const url=process.env.AVA_ARCHIVE_URL??'http://127.0.0.1:4183/site/';
+const candidate=JSON.parse(fs.readFileSync(new URL('./candidate.json',import.meta.url),'utf8'));
 const results=[];
 for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]) {
  const browser=await type.launch(engine==='chromium'?{channel:process.env.PLAYWRIGHT_CHANNEL||undefined}:{});
@@ -11,7 +12,7 @@ for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]) {
   page.on('request',r=>requests.push(r.url()));page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)badResponses.push(r.url());});
   await page.goto(url);await page.waitForFunction(()=>!document.querySelector('#start').disabled);
   const build=await (await page.request.get(new URL('build-info.json',url).href)).json();
-  if(build.dirtyAtBuild||build.distribution!=='expedition-only-rc.2'||await page.locator('#art-toggle').count())throw Error('Archive is dirty, not rc.2 or offers excluded comparison');
+  if(build.dirtyAtBuild||build.distribution!==`expedition-only-${candidate.identifier}`||await page.locator('#art-toggle').count())throw Error('Archive is dirty, differs from the configured distribution or offers excluded comparison');
   await page.locator('#guide-open').click();
   if(!(await page.locator('#guide-dialog').innerText()).includes('Augie ignores plating'))throw Error('Archive guide lost Augie armor advice');
   await page.keyboard.press('Escape');

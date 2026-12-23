@@ -7,7 +7,7 @@ const alien = (id: number, kind: Enemy["kind"], row: number, x: number, health =
 });
 
 describe("authored alien tactical abilities", () => {
-  it("shields only adjacent-lane allies inside escort radius", () => {
+  it("shields only nearby same-lane allies inside escort radius", () => {
     const manhunter = alien(1, "manhunter", 2, 4);
     const protectedGrunt = alien(2, "grunt", 2, 4.6);
     const distant = alien(3, "grunt", 2, 5.5);
