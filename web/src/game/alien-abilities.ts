@@ -20,5 +20,5 @@ export function gargantuaSlamCharging(
   cooldown: number,
   attacking: boolean,
 ): boolean {
-  return attacking && previousStrikes % 3 === 2 && cooldown > 0 && cooldown <= 0.35;
+  return attacking && previousStrikes % 3 === 2 && cooldown > 0 && cooldown <= 0.8;
 }
