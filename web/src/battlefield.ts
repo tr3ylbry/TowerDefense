@@ -737,6 +737,12 @@ export function mountBattlefield(options: Options): Battlefield {
             worldY(enemy.row) + (presentation ? 29 : 0) + stride,
           )
           .setAngle(lean + hit * (enemy.id % 2 ? 3 : -3));
+        if (state.mission === "bridge-under-siege" && enemy.kind === "manhunter")
+          this.bars.lineStyle(2, 0xa1f0d4, 0.6)
+            .strokeEllipse(sprite.x, worldY(enemy.row) + 3, 90, 52);
+        if (state.mission === "heart-of-the-swarm" && simulation.bossCharging(enemy.id))
+          this.bars.lineStyle(3, 0xffba8c, 0.9)
+            .strokeCircle(sprite.x - 19, worldY(enemy.row) + 4, 26);
         if (strike > 0)
           this.bars
             .lineStyle(2, 0xf1be8f, 0.85)
@@ -983,6 +989,15 @@ export function mountBattlefield(options: Options): Battlefield {
             onComplete: () => plate.destroy(),
           });
         }
+      }
+      if (event.type === "boss-slam") {
+        const shock = this.add.ellipse(x, y, 96, 68)
+          .setStrokeStyle(3, 0xfbc094).setDepth(9);
+        this.effects.add(shock);
+        this.tweens.add({
+          targets: shock, scaleX: 1.8, scaleY: 1.4, alpha: 0,
+          duration: 240, onComplete: () => shock.destroy(),
+        });
       }
       if (event.type === "defender-lost") {
         const ring = this.add
