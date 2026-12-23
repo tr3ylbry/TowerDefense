@@ -9,6 +9,11 @@ on:
     paths: ['web/**', '.github/workflows/browser.yml']
   workflow_dispatch:
 
+# Each PR has its own merge ref. Keep manual and push runs independent.
+concurrency:
+  group: browser-game-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
