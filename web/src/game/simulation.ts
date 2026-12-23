@@ -128,6 +128,7 @@ export interface Snapshot {
 export type GameEvent = {
   type:
     | "wave-called"
+    | "terrain"
     | "defender-hit"
     | "defender-lost"
     | "aim"
@@ -150,6 +151,15 @@ export type GameEvent = {
   radius?: number;
   enemyKind?: EnemyKind;
 };
+export interface EnvironmentAction {
+  label: string;
+  description: string;
+  cost: number;
+  cooldown: number;
+  activeFor: number;
+  available: boolean;
+  reason: string;
+}
 export interface ActionResult {
   ok: boolean;
   message: string;
@@ -180,6 +190,8 @@ export class Simulation {
   private economy = emptyEconomy();
   private defenderStats = emptyDefenderStats();
   private lastDamager = new Map<number, TowerKind>();
+  private terrainCooldown = 0;
+  private terrainActive = 0;
   private wave = 0;
   private events: GameEvent[] = [];
 
@@ -333,8 +345,62 @@ export class Simulation {
     this.economy = emptyEconomy();
     this.defenderStats = emptyDefenderStats();
     this.lastDamager.clear();
+    this.terrainCooldown = 0;
+    this.terrainActive = 0;
     this.wave = 0;
     this.events = [];
+  }
+
+  /** Optional authored field tools: no changes to the original standalone terrain. */
+  environmentAction(): EnvironmentAction | null {
+    const bridge = this.mission === "bridge-under-siege";
+    const nest = this.mission === "heart-of-the-swarm";
+    if (!bridge && !nest) return null;
+    const cost = bridge ? 55 : 45;
+    const label = bridge ? "Engage bridge field" : "Pulse nest acid";
+    const description = bridge
+      ? "Slow moving aliens by 45% for 6 game seconds. 55 credits, 23s cooldown."
+      : "Deal 65 damage to aliens currently crossing acid tiles. 45 credits, 20s cooldown.";
+    const reason = this.phase !== "playing"
+      ? "Begin or resume the mission."
+      : this.terrainCooldown > 0
+        ? `Recharging: ${Math.ceil(this.terrainCooldown)}s.`
+        : this.credits < cost
+          ? `Need ${cost - this.credits} more credits.`
+          : "Available. Activating spends credits immediately.";
+    return {
+      label, description, cost,
+      cooldown: Math.max(0, this.terrainCooldown),
+      activeFor: Math.max(0, this.terrainActive),
+      available: this.phase === "playing" && this.terrainCooldown <= 0 && this.credits >= cost,
+      reason,
+    };
+  }
+  activateEnvironment(): ActionResult {
+    const action = this.environmentAction();
+    if (!action || !action.available)
+      return { ok: false, message: action?.reason ?? "No field mechanism at this destination." };
+    this.credits -= action.cost;
+    // Count field-tool purchases in the existing spending ledger so credits reconcile.
+    this.economy.spent += action.cost;
+    if (this.mission === "bridge-under-siege") {
+      this.terrainCooldown = 23;
+      this.terrainActive = 6;
+    } else {
+      this.terrainCooldown = 20;
+      this.terrainActive = 1.2;
+      for (const enemy of this.enemies) {
+        const col = Math.floor(enemy.x);
+        if (enemy.health <= 0 || !isBlocked(this.map, enemy.row, col)) continue;
+        enemy.health -= 65;
+        this.lastDamager.delete(enemy.id);
+        this.events.push({
+          type: "terrain", row: enemy.row, x: enemy.x, amount: 65, entityId: enemy.id,
+        });
+      }
+    }
+    this.events.push({ type: "terrain", row: 0, x: 0, amount: action.cost });
+    return { ok: true, message: `${action.label} activated for ${action.cost} credits.` };
   }
 
   /** A command changes the same schedule consumed by spawning and warnings. */
@@ -525,6 +591,8 @@ export class Simulation {
   private tick(): void {
     this.ticks++;
     const elapsed = this.ticks * STEP;
+    this.terrainCooldown = Math.max(0, this.terrainCooldown - STEP);
+    this.terrainActive = Math.max(0, this.terrainActive - STEP);
     this.bankClock += STEP;
     if (this.bankClock >= 5 - 1e-9) {
       this.bankClock -= 5;
@@ -719,7 +787,8 @@ export class Simulation {
           }
           enemy.cooldown = definition.cooldown;
         }
-      } else enemy.x -= definition.speed * STEP;
+      } else enemy.x -= definition.speed * STEP *
+        (this.mission === "bridge-under-siege" && this.terrainActive > 0 ? 0.55 : 1);
       if (enemy.x <= 0) {
         this.integrity--;
         enemy.health = 0;
