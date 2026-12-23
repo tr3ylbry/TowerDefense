@@ -820,7 +820,10 @@ export function mountBattlefield(options: Options): Battlefield {
             worldY(enemy.row) + (presentation ? 29 : 0) + stride,
           )
           .setAngle(lean + hit * (enemy.id % 2 ? 3 : -3));
-        if (state.mission === "bridge-under-siege" && enemy.kind === "manhunter")
+        if (state.mission === "bridge-under-siege" && enemy.kind === "manhunter" &&
+          state.enemies.some((ally) => ally.id !== enemy.id && ally.health > 0 &&
+            ally.kind !== "manhunter" && ally.row === enemy.row &&
+            Math.abs(ally.x - enemy.x) <= 0.9))
           this.bars.lineStyle(2, 0xa1f0d4, 0.6)
             .strokeEllipse(sprite.x, worldY(enemy.row) + 3, 90, 52);
         if (state.mission === "heart-of-the-swarm" && simulation.bossCharging(enemy.id))
