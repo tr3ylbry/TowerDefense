@@ -44,6 +44,7 @@ export interface Enemy {
   health: number;
   cooldown: number;
   attacking: boolean;
+  chilledUntil?: number;
 }
 export interface Projectile {
   ammo: AmmoKind;
@@ -55,6 +56,7 @@ export interface Projectile {
   previousX: number;
   damage: number;
   armorPierce?: number;
+  upgrade?: UpgradeId;
 }
 export interface NextWave {
   number: number;
@@ -162,6 +164,7 @@ export type GameEvent = {
   enemyKind?: EnemyKind;
 };
 export interface EnvironmentAction {
+  preview: string;
   label: string;
   description: string;
   cost: number;
@@ -202,6 +205,24 @@ export class Simulation {
   private lastDamager = new Map<number, TowerKind>();
   private terrainReadyTick = 0;
   private terrainEndTick = 0;
+  private arrivals = Array<number>(ROWS).fill(0);
+  private breaches: { row: number; kind: EnemyKind; elapsed: number; piercing: boolean }[] = [];
+  private ledger: { elapsed: number; income: number; spent: number }[] = [];
+
+  private balancePoint() {
+    const { supply, growth, calls, salvage, bounties, spent } = this.economy;
+    return { elapsed: Math.round(this.ticks * STEP), income: supply + growth + calls + salvage + bounties, spent };
+  }
+
+  analysis() {
+    const end = this.balancePoint();
+    return {
+      arrivals: [...this.arrivals],
+      breaches: this.breaches.map(event => ({ ...event })),
+      ledger: [...this.ledger.filter(point => point.elapsed < end.elapsed).map(point => ({ ...point })), end],
+    };
+  }
+
   private specialSpending = { upgrades: 0, terrain: 0 };
   private bossStrikes = new Map<number, number>();
   private bossWarnings = new Set<number>();
@@ -366,6 +387,9 @@ export class Simulation {
     this.lastDamager.clear();
     this.terrainReadyTick = 0;
     this.terrainEndTick = 0;
+    this.arrivals.fill(0);
+    this.breaches = [];
+    this.ledger = [];
     this.specialSpending = { upgrades: 0, terrain: 0 };
     this.bossStrikes.clear();
     this.bossWarnings.clear();
@@ -374,6 +398,11 @@ export class Simulation {
   }
 
   /** Optional authored field tools: no changes to the original standalone terrain. */
+  private acidTargets() {
+    return this.enemies.filter(enemy =>
+      enemy.health > 0 && isBlocked(this.map, enemy.row, Math.floor(enemy.x)));
+  }
+
   environmentAction(): EnvironmentAction | null {
     const bridge = this.mission === "bridge-under-siege";
     const nest = this.mission === "heart-of-the-swarm";
@@ -391,7 +420,14 @@ export class Simulation {
         : this.credits < cost
           ? `Need ${cost - this.credits} more credits.`
           : "Available. Activating spends credits immediately.";
+    const targets = bridge
+      ? this.enemies.filter(enemy => enemy.health > 0 && !enemy.attacking)
+      : this.acidTargets();
+    const damage = targets.reduce((sum, enemy) => sum + Math.min(65, enemy.health), 0);
     return {
+      preview: bridge
+        ? `${targets.length} moving now · 45% slower for 6s`
+        : `${targets.length} on acid · ${Math.round(damage)} damage now`,
       label, description, cost,
       cooldown,
       activeFor: Math.max(0, this.terrainEndTick - this.ticks) * STEP,
@@ -413,9 +449,7 @@ export class Simulation {
     } else {
       this.terrainReadyTick = this.ticks + Math.round(20 / STEP);
       this.terrainEndTick = this.ticks + Math.round(1.2 / STEP);
-      for (const enemy of this.enemies) {
-        const col = Math.floor(enemy.x);
-        if (enemy.health <= 0 || !isBlocked(this.map, enemy.row, col)) continue;
+      for (const enemy of this.acidTargets()) {
         enemy.health -= 65;
         this.lastDamager.delete(enemy.id);
         this.events.push({
@@ -541,7 +575,7 @@ export class Simulation {
     };
   }
 
-  /** Choose one tactical branch per deployed Astro Joe or Augie. No second purchase. */
+  /** Choose one tactical branch per eligible deployment. No second purchase. */
   upgrade(row: number, col: number, choice: UpgradeId): ActionResult {
     if (this.phase !== "playing")
       return { ok: false, message: "Resume the mission to upgrade." };
@@ -623,6 +657,13 @@ export class Simulation {
     return this.mission === "bridge-under-siege" &&
       shelteredByManhunter(this.enemies, enemy);
   }
+  /** Warn about the actual shuffled lanes, including an early wave call. */
+  columnLanes(): number[] {
+    if (this.mission !== "heart-of-the-swarm") return [];
+    return this.spawns.filter(spawn => spawn.wave === 4 && spawn.kind === "gargantua")
+      .map(spawn => spawn.row + 1);
+  }
+
   /** Show the final mission's third-contact warning before its shockwave. */
   bossCharging(enemyId: number): boolean {
     if (this.mission !== "heart-of-the-swarm") return false;
@@ -668,6 +709,7 @@ export class Simulation {
       this.spawns[this.spawnIndex].at <= elapsed + 1e-9
     ) {
       const spawn = this.spawns[this.spawnIndex++];
+      this.arrivals[spawn.row]++;
       if (spawn.wave !== this.wave) {
         this.wave = spawn.wave;
         this.events.push({ type: "wave", row: 0, x: 0, amount: this.wave });
@@ -728,7 +770,7 @@ export class Simulation {
               x,
               previousX: x,
               damage: upgrade?.damage ?? definition.damage,
-              ...(upgrade ? { armorPierce: upgrade.armorPierce } : {}),
+              ...(upgrade ? { armorPierce: upgrade.armorPierce, upgrade: upgrade.id } : {}),
             });
           });
           this.events.push({
@@ -765,7 +807,8 @@ export class Simulation {
         )
         .sort((a, b) => a.x - b.x)[0];
       if (target) {
-        const radius = TOWERS[projectile.kind].splashRadius;
+        const spec = projectile.upgrade && upgradeFor(projectile.kind, projectile.upgrade);
+        const radius = spec && "radius" in spec ? spec.radius : TOWERS[projectile.kind].splashRadius;
         // One explosion is simultaneous. An escort killed by this blast still
         // protects its allies from it, but cannot shield against the next shot.
         const sheltered = this.isShielded(target);
@@ -773,7 +816,21 @@ export class Simulation {
           .filter((enemy) => enemy !== target && enemy.health > 0 &&
             enemy.row === projectile.row && Math.abs(enemy.x - target.x) <= radius)
           .map((enemy) => ({ enemy, sheltered: this.isShielded(enemy) })) : [];
-        const primaryDamage = this.damageEnemy(target, projectile, sheltered);
+        const through = projectile.upgrade === "rail" && this.enemies
+          .filter(enemy => enemy !== target && enemy.health > 0 &&
+            enemy.row === target.row && enemy.x >= target.x)
+          .sort((a, b) => a.x - b.x)[0];
+        const precise = projectile.upgrade === "precision" && ENEMIES[target.kind].health >= 300;
+        const primaryDamage = this.damageEnemy(target,
+          precise ? { ...projectile, damage: projectile.damage * 1.5 } : projectile, sheltered);
+        if (through) {
+          const protectedHit = this.isShielded(through);
+          const amount = this.damageEnemy(through, { ...projectile, damage: projectile.damage / 2 }, protectedHit);
+          this.events.push({
+            type: "hit", kind: projectile.kind, entityId: through.id,
+            row: through.row, x: through.x, amount, resisted: protectedHit, sheltered: protectedHit,
+          });
+        }
         for (const hit of splash) this.damageEnemy(hit.enemy, projectile, hit.sheltered);
         projectile.x = COLS + 2;
         this.events.push({
@@ -843,7 +900,8 @@ export class Simulation {
       }
       if (blocker) {
         if (enemy.cooldown < 1e-9) {
-          blocker.health -= definition.damage;
+          const bite = definition.damage * (blocker.upgrade === "fortify" ? 0.6 : 1);
+          blocker.health -= bite;
           blocker.lastHitAt = elapsed;
           this.events.push({
             type: "defender-hit",
@@ -851,7 +909,7 @@ export class Simulation {
             x: blocker.col + 0.5,
             entityId: blocker.id,
             kind: blocker.kind,
-            amount: definition.damage,
+            amount: bite,
           });
           if (blocker.health <= 0) {
             this.economy.losses++;
@@ -891,11 +949,18 @@ export class Simulation {
               this.events.push({ type: "boss-slam", row: enemy.row, x: enemy.x, amount: 45 });
             }
           }
-          enemy.cooldown = definition.cooldown;
+          enemy.cooldown = definition.cooldown * (blocker.upgrade === "reactive" ? 1.25 : 1);
         }
+        if (blocker.upgrade === "reactive") enemy.chilledUntil = elapsed + 3;
       } else enemy.x -= definition.speed * STEP *
+        ((enemy.chilledUntil ?? 0) > elapsed ? 0.5 : 1) *
         (this.mission === "bridge-under-siege" && this.ticks <= this.terrainEndTick ? 0.55 : 1);
       if (enemy.x <= 0) {
+        if (this.integrity > 0) {
+          const piercing = this.towers.some(tower => tower.row === enemy.row &&
+            tower.health > 0 && TOWERS[tower.kind].armorPierce > 0);
+          this.breaches.push({ row: enemy.row, kind: enemy.kind, elapsed, piercing });
+        }
         this.integrity--;
         enemy.health = 0;
         this.lastDamager.delete(enemy.id);
@@ -906,6 +971,8 @@ export class Simulation {
     }
     this.enemies = this.enemies.filter((enemy) => enemy.health > 0);
     this.towers = this.towers.filter((tower) => tower.health > 0);
+
+    if (this.ticks % Math.round(15 / STEP) === 0) this.ledger.push(this.balancePoint());
 
     if (this.integrity <= 0) {
       this.integrity = 0;

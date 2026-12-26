@@ -82,7 +82,7 @@ export function crewDetails(
     ["Health", installed ? `${Math.ceil(installed.health)} / ${unit.health}` : String(unit.health)],
     ["Role", unit.role],
   ];
-  if (upgrade) stats.push(["Specialization", upgrade.name], ["Upgrade cost", `${upgrade.cost} credits`]);
+  if (upgrade) stats.push(["Specialization", upgrade.name], ["Upgrade cost", `${upgrade.cost} credits`], ["Effect", upgrade.description]);
   if (unit.income) stats.push(
     ["Income", `+${unit.income} every ${unit.incomeInterval}s`],
     ["Gross payback", `${Math.ceil(unit.cost / unit.income) * unit.incomeInterval}s`],
@@ -96,7 +96,8 @@ export function crewDetails(
       ["Direction", "Fires right"],
     );
     if (unit.ammo.length > 1) stats.push(["Volley", `${unit.ammo.length} rounds`]);
-    if (unit.splashRadius) stats.push(["Splash radius", `${unit.splashRadius} tiles`]);
+    const radius = upgrade && "radius" in upgrade ? upgrade.radius : unit.splashRadius;
+    if (radius) stats.push(["Splash radius", `${radius} tiles`]);
   } else stats.push(["Position", "Put ahead of firing defenders"]);
   const caution = cursor && placementWarning(kind, state, cursor.row, cursor.col);
   return {

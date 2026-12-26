@@ -438,9 +438,9 @@ export const MISSIONS = {
     environment: "nest",
     order: 6,
     title: "Heart of the Swarm",
-    description: "Break the inner guard in a three-stage final relay.",
+    description: "Break the inner guard in two armored columns.",
     briefing:
-      "The nest rallies its full roster. Early pressure alternates between lanes; the finale sends heavy anchors, plated escorts, then fast reinforcements.",
+      "The nest rallies its full roster. Early pressure alternates between lanes; the finale sends two pairs of Tanks ahead of two Gargantuas, then lighter reinforcements.",
     tactics:
       "A Gargantua warns before every third close-range strike, which also hits nearby defenders in adjacent lanes. Spread barriers or interrupt the attacker. Pulse existing Nest acid (G) to damage aliens on blocked tiles. Keep splash and piercing ready.",
     prerequisite: "into-the-nest",
@@ -494,32 +494,20 @@ export const MISSIONS = {
       {
         start: 134,
         title: "The heart answers",
-        entries: Array.from({ length: 18 }, (_, i) => ({
-          offset: Math.floor(i / 6) * 9 + (i % 6) * 1.2,
-          laneSlot: i % 6,
-        })),
+        // Two armored columns breach different lanes, then a lighter screen
+        // tests the four remaining lanes. Lane slots follow the seeded shuffle.
+        entries: [
+          [0, 0], [1, 0], [2, 0], [2, 3], [3, 0], [3, 3],
+          [4, 0], [4, 3], [5, 0], [5, 3], [6, 3], [7, 3],
+          [8, 1], [9.5, 2], [11, 4], [12.5, 5], [14, 1], [15.5, 2],
+        ].map(([offset, laneSlot]) => ({ offset, laneSlot })),
         enemies: [
-          "gargantua",
-          "tank",
-          "manhunter",
-          "gargantua",
-          "tank",
-          "manhunter",
-          "tank",
-          "grunt",
-          "sprinter",
-          "tank",
-          "manhunter",
-          "grunt",
-          "sprinter",
-          "manhunter",
-          "sprinter",
-          "grunt",
-          "sprinter",
-          "manhunter",
+          "tank", "tank", "manhunter", "tank", "manhunter", "tank",
+          "gargantua", "manhunter", "sprinter", "manhunter", "gargantua", "sprinter",
+          "grunt", "sprinter", "grunt", "sprinter", "grunt", "manhunter",
         ],
         briefing:
-          "Three-stage relay: anchors, escorts at +9s, reinforcements at +18s. Every lane receives all three stages.",
+          "Two armored columns lead Gargantua into two lanes. Layer splash and piercing there. Keep the other four covered.",
       },
     ],
   },
