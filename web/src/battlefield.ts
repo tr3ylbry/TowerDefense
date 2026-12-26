@@ -783,6 +783,8 @@ export function mountBattlefield(options: Options): Battlefield {
             .setData("kind", definition.sprite);
           sprite.setDisplaySize(definition.size, definition.size);
           enemySprites.set(enemy.id, sprite);
+          if (enemy.kind === "gargantua" && animate && moving)
+            this.ripple(worldX(8.85), worldY(enemy.row), 0xffa474, 1.8);
         }
         const prototype = Boolean(artwork);
         if (sprite.getData("prototype") !== prototype) {
@@ -835,9 +837,24 @@ export function mountBattlefield(options: Options): Battlefield {
             .strokeEllipse(sprite.x, worldY(enemy.row) + 3, 90, 52);
         const charging = enemy.kind === "gargantua" && simulation.bossCharging(enemy.id);
         let chargeLabel = enemyChargeLabels.get(enemy.id);
+        if ((enemy.chilledUntil ?? 0) > state.elapsed)
+          this.bars.lineStyle(2, 0x86eaff, 0.8).strokeEllipse(sprite.x, worldY(enemy.row) + 22, 58, 13);
         if (charging) {
+          // Same bounds as the simulation, including empty cells at risk.
+          for (const row of [enemy.row - 1, enemy.row + 1]) {
+            if (row < 0 || row >= ROWS) continue;
+            for (let col = 0; col < COLS; col++) {
+              if (Math.abs(col + 0.5 - enemy.x) > 1.2) continue;
+              const x = worldX(col) + 4, y = worldY(row) - FIELD.cellHeight / 2 + 4;
+              const w = FIELD.cellWidth - 8, h = FIELD.cellHeight - 8;
+              this.bars.fillStyle(0xff6348, 0.27).fillRect(x, y, w, h)
+                .lineStyle(3, 0xffcca0, 1).strokeRect(x, y, w, h)
+                .lineBetween(x, y, x + w, y + h).lineBetween(x, y + h, x + w, y);
+            }
+          }
+          const windup = animate ? 1 - Math.min(enemy.cooldown / 0.8, 1) : 1;
           this.bars.lineStyle(3, 0xffba8c, 0.9)
-            .strokeCircle(sprite.x - 19, worldY(enemy.row) + 4, 26);
+            .strokeCircle(sprite.x - 19, worldY(enemy.row) + 4, 36 - 12 * windup);
           if (!chargeLabel) {
             chargeLabel = this.add.text(0, 0, "SLAM CHARGING", {
               fontFamily: "monospace", fontSize: "12px", color: "#ffe2c5",
@@ -1020,6 +1037,13 @@ export function mountBattlefield(options: Options): Battlefield {
         );
     }
 
+    private ripple(x: number, y: number, color: number, scale: number): void {
+      if (this.effects.length >= 96) return;
+      const ring = this.add.ellipse(x, y, 60, 32).setStrokeStyle(3, color).setDepth(8);
+      this.effects.add(ring);
+      this.tweens.add({ targets: ring, scale, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
+    }
+
     private effect(event: GameEvent, state: Snapshot): void {
       const x = worldX(event.x);
       const y = worldY(event.row);
@@ -1096,6 +1120,25 @@ export function mountBattlefield(options: Options): Battlefield {
           });
         }
       }
+      const fallen = event.type === "kill" && event.enemyKind === "gargantua";
+      if (fallen || event.type === "boss-slam") {
+        const color = fallen ? 0xb6f2db : 0xffac75;
+        this.ripple(x, y, color, 3.2);
+        for (let i = 0; i < 8; i++) {
+          const angle = i * Math.PI / 4;
+          const shard = this.add.rectangle(x, y, 8, 4, color).setDepth(9);
+          this.effects.add(shard);
+          this.tweens.add({
+            targets: shard, x: x + 88 * Math.cos(angle), y: y + 65 * Math.sin(angle),
+            angle: 150, alpha: 0, duration: 370, onComplete: () => shard.destroy(),
+          });
+        }
+      }
+      if (event.type === "terrain" && event.entityId !== undefined)
+        this.ripple(x, y, 0xd4a6ff, 1.6);
+      if (event.type === "terrain" && event.entityId === undefined && state.mission === "bridge-under-siege")
+        for (let row = 0; row < ROWS; row++) this.ripple(worldX(4.4), worldY(row), 0x93f8ed, 2);
+      if (event.type === "hit" && event.kind === "zeus") this.ripple(x, y, 0xaadfea, 1.3);
       if (event.type === "boss-slam") {
         const shock = this.add.ellipse(x, y, 96, 68)
           .setStrokeStyle(3, 0xfbc094).setDepth(9);

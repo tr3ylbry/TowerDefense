@@ -1,6 +1,6 @@
 import type { TowerKind } from "./content";
 
-/** Hand-authored masks for two weapon arms of existing illustrated cutouts.
+/** Hand-authored masks for weapon arms of existing illustrated cutouts.
  * These define an articulated cutout pilot without any new image downloads.
  * All positions are in the original delivered 192/170-pixel canvases.
  */
@@ -20,6 +20,12 @@ export const DEFENDER_RIGS: Partial<Record<TowerKind, DefenderRig>> = {
     partBounds: [82, 63, 90, 62],
     polygon: [[104, 67], [153, 63], [172, 81], [168, 100], [124, 111], [101, 122], [82, 103]],
     maxDegrees: 8,
+  },
+  zeus: {
+    sourceWidth: 192, sourceHeight: 171, jointX: 90, jointY: 74,
+    partBounds: [78, 52, 112, 48],
+    polygon: [[81, 59], [111, 58], [125, 53], [189, 55], [189, 98], [123, 99], [111, 86], [79, 83]],
+    maxDegrees: 7,
   },
   tars: {
     sourceWidth: 170, sourceHeight: 192, jointX: 102, jointY: 94,
