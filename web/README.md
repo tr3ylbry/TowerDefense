@@ -1,10 +1,10 @@
 # Astronauts vs Aliens — browser edition
 
-**Expedition 1.2** is a playable tactical prototype on `modernization`. Trey Bryant maintains this TypeScript, Phaser and Vite continuation of the CSC 335 project by Adrian Bao, Mauricio Herrera, Trey Bryant and Tim Lukau.
+**Expedition 1.3** is a playable tactical prototype. Trey Bryant maintains this TypeScript, Phaser and Vite continuation of the CSC 335 project by Adrian Bao, Mauricio Herrera, Trey Bryant and Tim Lukau.
 
-[Play](#play) · [Tactical features](docs/EXPEDITION_1_2.md) · [Verification evidence](docs/EXPEDITION_1_2_REPAIR.md) · [Builds and packaging](#builds-and-packaging)
+[Play](#play) · [Tactical features](docs/EXPEDITION_1_3.md) · [1.2 evidence](docs/EXPEDITION_1_2_REPAIR.md) · [Builds and packaging](#builds-and-packaging)
 
-The [Expedition 1.1 report](docs/EXPEDITION_1_1.md) and [RC.2 finalization record](docs/RELEASE_FINALIZATION.md) document the earlier baseline. The current package identifier is [`prototype-1.2`](scripts/release/candidate.json). The [initial public release plan](docs/INITIAL-PUBLIC-RELEASE.md) tracks the original scope, build selection, acceptance checks and remaining work for Treydmark Labs. Publication is pending.
+The [Expedition 1.1 report](docs/EXPEDITION_1_1.md) and [RC.2 finalization record](docs/RELEASE_FINALIZATION.md) document the earlier baseline. The current package identifier is [`prototype-1.3`](scripts/release/candidate.json). The [initial public release plan](docs/INITIAL-PUBLIC-RELEASE.md) tracks the original scope, build selection, acceptance checks and remaining work for Treydmark Labs. Publication is pending.
 
 ## Run locally
 
@@ -20,11 +20,11 @@ Open the Local URL printed by Vite. No API keys, account, database, or backend s
 
 ## Play
 
-**Standalone** is the default. Choose **Change Destination** to play The Canyon, Sky Bridge or The Nest without affecting campaign progress. Each mission has six lanes, nine columns and four waves. Each breach costs one shield. Finish with at least one shield to win.
+**Quick Play** starts the selected standalone map. Choose **Change Destination** to play The Canyon, Sky Bridge or The Nest without affecting campaign progress. Each mission has six lanes, nine columns and four waves. Each breach costs one shield. Finish with at least one shield to win.
 
-Choose **Campaign** to open Mission Control. Select an unlocked mission and begin on **Normal** to earn one star per surviving shield and unlock the next mission. The board records your best result for each mission, up to 18 stars. Replays and losses preserve your best results. Progress is local to the browser. The game saves completed missions only. Resetting progress requires confirmation and leaves other settings intact.
+Choose **Start Campaign** or **Continue Campaign** for the next briefing. **Campaign** opens Mission Control. Select an unlocked mission and begin on **Normal** to earn one star per surviving shield and unlock the next mission. The board records your best result for each mission, up to 18 stars. Replays and losses preserve your best results. Progress is local to the browser. The game saves completed missions only. Resetting progress requires confirmation and leaves other settings intact.
 
-Each campaign mission also offers **No-growers** (no income plants), **Lean launch** (180 starting credits) and **Blitz** (shorter waits after the first wave). First Contact also offers **Hard** with more Sprinters and Tanks. Challenges leave Normal stars and unlocks unchanged. Restart keeps your choice. Reviewing a mission resets the selector to Normal.
+Each campaign mission also offers **No-growers** (no income plants), **Lean launch** (180 starting credits) and **Blitz** (shorter waits after the first wave). First Contact also offers **Hard** with more Sprinters and Tanks. Challenge wins save separate local badges and leave Normal stars and unlocks unchanged. Reset clears the badges too. Restart keeps your choice. Reviewing a mission resets the selector to Normal.
 
 | Mission               | Environment | Identity                                        |
 | --------------------- | ----------- | ----------------------------------------------- |
@@ -33,7 +33,7 @@ Each campaign mission also offers **No-growers** (no income plants), **Lean laun
 | 03 Broken Ground      | Sky Bridge  | Original twelve-acid-cell crossing              |
 | 04 Bridge Under Siege | Sky Bridge  | Clustered mixed assaults and escorts            |
 | 05 Into the Nest      | The Nest    | Original sixteen-acid-cell paired relays        |
-| 06 Heart of the Swarm | The Nest    | Heavy anchors, escorts and a three-stage finale |
+| 06 Heart of the Swarm | The Nest    | Twin armored columns and a cross-lane slam      |
 
 ### Crew and controls
 
@@ -54,9 +54,9 @@ The table lists base prices. Select a card or press its number, then choose an e
 Sky Bridge has 12 restricted acid tiles; The Nest has 16. Their positions match the original Java maps. Defenders cannot be placed there, and aliens cross them normally. A mid-mission destination change explains that it will reset progress; closing the selector resumes the existing mission. Restart keeps the chosen map.
 
 - Starting a mission enters a focused control deck. The Focus switch returns to the full page. In the full build, the art switch compares the Expedition prototype with the original school artwork without changing combat rules.
-- Select a deployed Astro Joe or Augie to compare two upgrades. Pick one per deployment. Escape returns focus to the grid. Salvage refunds 40% of the base price only.
-- Press **G** on Bridge Under Siege to slow advancing aliens or on Heart of the Swarm to pulse the acid tiles. See [field tool costs, cooldowns and upgrade stats](docs/EXPEDITION_1_2.md).
-- At mission end, open **Mission economy** for credits and **Combat Analysis** for damage, finishing blows and income by defender type.
+- Select a deployed Astro Joe, Augie, Moon Zeus or Asteroid to compare two upgrades. Pick one per deployment. Escape returns focus to the grid. Salvage refunds 40% of the base price only.
+- Press **G** on Bridge Under Siege to slow advancing aliens or on Heart of the Swarm to pulse the acid tiles. See [field tool costs, cooldowns and upgrade stats](docs/EXPEDITION_1_3.md).
+- At mission end, open **Mission economy** for credits and **Combat Analysis** for damage per credit, lane breaches, income over time and a breakdown by defender type.
 - Tab to the battlefield. Arrow keys move between tiles and Enter or Space deploys. Single-key shortcuts (1–9, G, N, X, P) work with a tile focused. P also works on Resume mission.
 - P pauses/resumes the entire simulation. Changing tabs automatically pauses it.
 - N or **Call next wave** advances an eligible wave with a three-game-second lead. The button shows its exact reward, approximate time saved, waiting alternative and overlap risk; the first wave keeps its preparation time.

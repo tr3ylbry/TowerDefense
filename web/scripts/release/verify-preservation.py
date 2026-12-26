@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[2]
 BASE='4507737204724009d4a9d72c9626993541a27d26'
 sha=lambda b:hashlib.sha256(b).hexdigest()
 blob_sha=lambda b:hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
-approved_path=ROOT/'art-source/expedition-1.2/reviewed-source-blobs.json'
+approved_path=ROOT/'art-source/expedition-1.3/reviewed-source-blobs.json'
 approved=json.loads(approved_path.read_text()) if approved_path.exists() else {"baseline":BASE,"sources":{}}
 assert approved['baseline']==BASE
 assert set(approved.get('reviewNotes',{}))==set(approved['sources']),"Every approved extension needs a specific review record"

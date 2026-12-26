@@ -2,7 +2,7 @@
 
 ## Browser edition
 
-Defend six lanes against waves of aliens in **Expedition 1.2**, the TypeScript and Phaser continuation of our CSC 335 project. Play a standalone map or earn stars across six campaign missions. The [tactical prototype](web/docs/EXPEDITION_1_2.md) adds optional challenges, mission-specific field tools and alien abilities, articulated defenders, upgrades for Astro Joe and Augie, and a combat report.
+Defend six lanes against waves of aliens in **Expedition 1.3**, the TypeScript and Phaser continuation of our CSC 335 project. Play a standalone map or earn stars across six campaign missions. The [1.3 prototype](web/docs/EXPEDITION_1_3.md) adds a larger focused battlefield, eight specializations across four defenders, armored assault columns, challenge badges and a mission debrief.
 
 ### Run locally
 
@@ -22,7 +22,7 @@ For quick feedback from `web/`, run `npm test`. See [Testing and CI](web/docs/TE
 
 This is the [canonical game repository](web/docs/REPOSITORY_CONSOLIDATION.md). Develop, test and package the game here. Treydmark Labs presents approved builds and case studies.
 
-- [`modernization`](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/modernization) is the browser development branch. [Verification notes](web/docs/EXPEDITION_1_2_REPAIR.md) cover the prototype and its regression tests.
+- [`modernization`](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/modernization) is the browser development branch. [Verification notes](web/docs/EXPEDITION_1_2_REPAIR.md) cover the 1.2 baseline and its regression tests.
 - The [RC.2 baseline](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) remains available separately. Public distribution requires [owner approval and external validation](web/docs/RELEASE_FINALIZATION.md#owner-checklist).
 - Trey Bryant maintains this independent continuation. The [school-project-2019 tag](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/school-project-2019) and [master branch](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/master) preserve the original project. [Asset credits](web/ASSET_CREDITS.md) document both editions.
 

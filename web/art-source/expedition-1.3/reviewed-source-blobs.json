@@ -1,0 +1,23 @@
+{
+  "baseline": "4507737204724009d4a9d72c9626993541a27d26",
+  "note": "Expedition 1.3 extends the reviewed 1.2 tactical prototype. Historical standalone rules and artwork remain pinned.",
+  "sources": {
+    "src/game/simulation.ts": "39c19bbe405d50d053f02199f648cb475f0e3ed4",
+    "src/game/challenges.ts": "443f89e27662d423f4bae22dc849acdeaf3cc881",
+    "src/game/missions.ts": "57abc4bc5fc70aff6e4807924926e84e68c3df8f",
+    "src/game/upgrades.ts": "055d69b5f2aacc6688b4e3c9e1cfef79bab919de",
+    "src/game/defender-rig.ts": "a4d7b271490ce57f51890e65548b4cb9c19b7fe7",
+    "src/game/alien-abilities.ts": "49405a59ab7407a129ea5af5d7308f801842cb84",
+    "src/campaign/board.ts": "f39de3c6433a04f07f67944584c5b39c87532625"
+  },
+  "reviewNotes": {
+    "src/game/simulation.ts": "Opt-in specialization shots and barriers, shuffled lane forecast, field previews, bounded breach and 15-second economy records. Standalone parity compares every baseline snapshot and event.",
+    "src/game/challenges.ts": "Reviewed opt-in labels and deterministic Blitz schedule transformation; restore the established Hard public label after exact-title regressions in every browser. Original Hard wave content unchanged; challenge-variants.test.ts and existing Hard isolation scenarios remain mandatory.",
+    "src/game/missions.ts": "Heart of the Swarm final wave retains the 18-enemy multiset and start. Two seeded Tank columns precede Gargantua. First five missions unchanged.",
+    "src/game/upgrades.ts": "Eight mutually exclusive choices for four defenders. Direct attacks only for Iron Core. Nova and Lance override the splash radius. No base prices or stats change.",
+    "src/game/defender-rig.ts": "Moon Zeus mask on the existing 192 by 171 painting. Reuses the shot-driven angle and motion preference. No new files or altered pixels.",
+    "src/game/alien-abilities.ts": "Reviewed same-lane escort radius/exclusions and third-contact telegraph predicate. Integrated damage and interrupted-contact tests exercise real fixed-step simulation.",
+    "src/campaign/board.ts": "Sector shortcuts reuse the already deferred illustrations. Badge labels and reset copy. Normal rating, unlocks, save parsing and version 1 schema unchanged."
+  },
+  "evidence": "web/docs/EXPEDITION_1_3.md, tests/expedition-1.3.test.ts and scripts/research/expedition-1.3.cjs"
+}

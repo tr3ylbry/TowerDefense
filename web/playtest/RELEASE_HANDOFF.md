@@ -1,8 +1,16 @@
 # Expedition-only candidate handoff
 
-Choose the [release test build](../docs/INITIAL-PUBLIC-RELEASE.md#which-build-to-test) before starting. The preserved **RC.2** baseline and the **Expedition 1.2 tactical prototype** both feature Augie. Record the distribution and source revision from `build-info.json` for every session. Keep results for different builds separate.
+Choose the [release test build](../docs/INITIAL-PUBLIC-RELEASE.md#which-build-to-test) before starting. The **Expedition 1.3 prototype** uses the distribution ID `expedition-only-prototype-1.3`. Record the distribution and source revision from `build-info.json` for every session. Keep results for different builds separate.
 
 Use the existing [five-player kit](README.md), [protocol](../docs/PLAYTEST_PROTOCOL.md) and [anonymous results template](results-template.csv). All five independent P01–P05 sessions remain pending. Owner development play and automated runs do not fill a participant row.
+
+## Expedition 1.3 observations
+
+Use the open comments field in the same five rows. Before giving prompts, note which opening action they choose, whether they discover a specialization and how they respond to the first Tank. Record hints seen and distinguish self-discovery from prompted use.
+
+After the unassisted session, offer a **separate late-game task** in a prepared profile with Heart of the Swarm unlocked. Ask which lanes need help, what the highlighted tiles mean and how many targets a pulse will hit. After the result, ask what they expected and what they would change. Mark anything unseen or skipped. Never attribute progress in that profile to the participant.
+
+On a real phone, rotate with Augie selected, use Crew in landscape, inspect a deployed Moon Zeus, compare both choices, and check the next-mission action and report scrolling. Recheck badge persistence and Normal star isolation in a disposable profile.
 
 ## Ready-to-send invitation (owner sends only after arranging authorized access)
 
