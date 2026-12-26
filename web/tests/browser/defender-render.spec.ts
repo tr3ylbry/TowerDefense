@@ -20,6 +20,21 @@ declare global {
   }
 }
 
+test("Moon Zeus cannon recoils on a real shot and holds still with reduced motion", { tag: "@dev-only" }, async ({ page }, info) => {
+  await page.goto("/tests/fixtures/defender-articulation.html?plasma");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  await expect.poll(() => page.evaluate(() => window.tacticalLab.inspect().arms.length)).toBe(1);
+  await page.evaluate(() => window.tacticalLab.step(7.25));
+  // Sample only after Phaser has consumed the shot on a rendered frame.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() =>
+    requestAnimationFrame(() => { window.tacticalLab.step(0.05); resolve(); }))));
+  const angle = () => page.evaluate(() => window.tacticalLab.inspect().arms[0].angle);
+  await expect.poll(angle).toBeLessThan(-1);
+  await page.locator("#field").screenshot({path: info.outputPath("zeus-firing.png")});
+  await page.evaluate(() => window.tacticalLab.reduce(true));
+  await expect.poll(angle).toBe(0);
+});
+
 test("defender articulation render fixture preserves joints through fire, pause, reduction, comparison and restart", { tag: "@dev-only" }, async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

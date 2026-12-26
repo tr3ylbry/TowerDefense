@@ -176,9 +176,8 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
       // behind an already-spawned boss on a slow runner, so intercept midfield.
       await page.locator("#speed").click();
       await expect(page.locator("#speed")).toHaveText("1×");
-      await page.locator("#salvage").click();
-      const guns = page.getByRole("gridcell", { name: new RegExp(`^Lane ${observed.row}, tile \\d, (Astro Joe|Augie)`) });
-      while (await guns.count()) await guns.first().click();
+      // The 1.3 column contains two Tanks and two ManHunters ahead of the
+      // boss. Keep the firing line and reinforce its barrier for that convoy.
       const primaryTile = columns[observed.row - 1][2];
       for (const row of [observed.row, observed.row - 1, observed.row + 1].filter((row) => row >= 1 && row <= 6)) {
         await page.locator('[data-tower="wall"]').click();
@@ -186,9 +185,17 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
           Math.abs(a - primaryTile) - Math.abs(b - primaryTile) || b - a)[0];
         stations.push({ row, tile });
         await page.getByRole("gridcell", {name:`Lane ${row}, tile ${tile}, empty`, exact:true}).click();
+        if (row === observed.row) {
+          await page.getByRole("gridcell", {name: new RegExp(`^Lane ${row}, tile ${tile}, Asteroid`)}).click();
+          await page.locator('[data-upgrade="fortify"]').click();
+        }
       }
       lured = true;
+      // Resume 2× after placement. The in-page observer pauses on the
+      // actual warning, even when the external driver is between reads.
       await page.evaluate(() => { window.observedBoss.pauseArmed = true; });
+      await page.locator("#speed").click();
+      await expect.poll(async () => (await read()).pauseRequested, { timeout: 40_000 }).toBe(true);
     }
     if (!lured) {
       for (const [kind, cost, rank] of [["astro", 50, 0], ["tars", 100, 1]] as const) {
@@ -205,9 +212,12 @@ test("natural Nest combat telegraphs a boss slam, preserves pause and exposes th
       await page.waitForTimeout(900);
       expect((await read()).slammed).toBe(false);
       pauseVerified = true;
+      await expect(page.locator("#boss-track")).toContainText("SLAM!");
       await page.locator("#phaser").screenshot({path:info.outputPath("natural-boss-warning.png")});
       await page.keyboard.press("p");
       await expect(page.locator("#status")).toHaveText("Mission in progress");
+      await expect.poll(async () => (await read()).slammed).toBe(true);
+      break;
     }
     await page.waitForTimeout(100);
   }

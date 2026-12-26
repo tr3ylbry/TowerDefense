@@ -1,6 +1,6 @@
 # Initial public release plan
 
-**Publication is pending.** The original November 10, 2026 plan defined the minimum game for Treydmark Labs. The browser game now includes Expedition 1.2. Before recruiting players, choose the exact revision to evaluate and record its distribution identifier and source revision from `build-info.json`.
+**Publication is pending.** The original November 10, 2026 plan defined the minimum game for Treydmark Labs. The development build is [Expedition 1.3](EXPEDITION_1_3.md). Before recruiting players, choose the exact revision to evaluate and record its distribution identifier and source revision from `build-info.json`.
 
 ## Which build to test
 
@@ -8,6 +8,8 @@
 | --- | --- | --- |
 | [Expedition 1.1 / RC.2](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/d890e976c6c3d74e057c2e8a377aad8ef4f7f586) | Original release scope with Augie and optional First Contact Hard | [Finalization report](RELEASE_FINALIZATION.md) and [November checks](#november-10-verification) |
 | [Expedition 1.2 integration](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/3c14dc66b09bb14316ebc079a528f28d5ec2d62c) | [Tactical expansion](EXPEDITION_1_2.md), labeled `prototype-1.2` | [Post-merge run #68](https://github.com/tr3ylbry/astronauts-vs-aliens/actions/runs/51272874517) passed 262 rule tests and 486 browser checks across Chromium, Firefox and WebKit. [Repair notes](EXPEDITION_1_2_REPAIR.md) explain the regressions. |
+
+For 1.3, select `prototype-1.3` and follow the [updated player handoff](../playtest/RELEASE_HANDOFF.md).
 
 Building [modernization](https://github.com/tr3ylbry/astronauts-vs-aliens/tree/modernization) includes the tactical features in both configurations. Choosing Expedition-only changes the artwork and distribution inventory. To evaluate RC.2, use its preserved archive or build the pinned revision separately. Keep the RC.1 and RC.2 receipts with their original artifacts.
 
@@ -27,7 +29,7 @@ The core scope is implemented. Verify the following on the chosen build. No new 
 | Audio and motion | Music and FX start off with independent 65% volumes. Check Mix pause ownership, seamless looping, explicit interruption recovery and system reduced-motion preferences. |
 | Presentation and credits | Confirm the Expedition roster, team and dependency notices, self-hosted resources and missing-asset recovery. Verify the output omits Original comparison controls and school rasters. |
 
-If evaluating **1.2**, also check that No-growers, Lean launch and Blitz preserve Normal progress. Observe whether players find Astro Joe and Augie upgrades, understand escort protection and slam warnings, and can use the two mission-specific field tools. Compare actual spending with Mission economy and Combat Analysis. Check defender motion with and without reduced motion.
+If evaluating **1.2 or later**, also check that No-growers, Lean launch and Blitz preserve Normal progress. Observe whether players find Astro Joe and Augie upgrades, understand escort protection and slam warnings, and can use the two mission-specific field tools. Compare actual spending with Mission economy and Combat Analysis. Check defender motion with and without reduced motion.
 
 ## Ordered release work
 
