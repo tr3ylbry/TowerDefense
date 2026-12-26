@@ -255,6 +255,8 @@ test("earned Hard win and deliberate loss keep Normal progress isolated, then No
   );
   await expect(page.locator("#mission-rating")).toBeHidden();
   await expect(page.locator("#campaign-next")).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ava-challenge-badges-v1")!)))
+    .toEqual(["first-contact/hard"]);
   expect(
     await page.evaluate(() => localStorage.getItem("ava-campaign")),
   ).toBeNull();

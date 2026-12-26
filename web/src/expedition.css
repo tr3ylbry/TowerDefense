@@ -1,0 +1,130 @@
+/* Expedition 1.3 · Keep the canvas at its authored 1080:660 aspect ratio. */
+#launch:not([hidden]), #lesson:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#launch { margin: 0 0 24px; }
+#launch-progress, #field-preview, #lesson, .badges {
+  font: 12px/1.45 var(--mono);
+  color: var(--mint);
+}
+#launch button { margin: 0; min-height: 46px; }
+#lesson { background: #203b42; padding: 4px 12px; }
+#lesson span { flex: 1 1 12ch; }
+#lesson button, #crew-jump {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px;
+  color: var(--mint);
+  border: 1px solid #688480;
+  border-radius: 4px;
+}
+#dismiss-lesson { font-size: 18px; }
+.tactical-rail { display: contents; }
+#crew-jump { display: none; }
+#boss-track:not([hidden]) {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+  background: #2d2129;
+  font: bold 12px/1.3 var(--mono);
+  color: #ffd1a6;
+}
+#boss-track div { flex: 1 1 140px; }
+#boss-track .charging { outline: 2px dashed #ffa474; outline-offset: 2px; }
+#boss-track meter, #debrief meter { display: block; width: 100%; height: 12px; }
+.wave-control:has(#field-preview:not([hidden])) { flex-wrap: wrap; }
+#field-preview { flex: 1 1 100%; }
+.focused-play .overlay-orbit, .focused-play .overline, .results .overlay-orbit, .results .overline { display: none; }
+.mission-overlay { overflow: auto; align-items: safe center; }
+.mission-overlay .overlay-card { min-width: 0; width: 100%; }
+.focused-play .overlay-card h2, .results h2 { font-size: clamp(19px, 2.4vw, 30px); margin: 0 0 6px; }
+.focused-play .overlay-card > p:not(.overlay-note), .results .overlay-card > p:not(.overlay-note) {
+  font-size: 14px; line-height: 1.4; margin: 5px 0 10px;
+}
+.results .overlay-card { display: flex; flex-direction: column; align-items: center; }
+.results .overlay-card > * { flex-shrink: 0; }
+.results #mission-receipt, .results #tactical-report { width: 100%; margin: 3px 0; }
+.results .campaign-result-actions { margin: 6px 0; gap: 6px; }
+.results button { margin: 0; min-height: 44px; padding-block: 8px; }
+/* Keep replay in DOM order for keyboard navigation. */
+.results #start.secondary-button { min-height: 44px; }
+@media (min-width: 701px) {
+  .results .overlay-card { display: block; }
+  .results #campaign-result-actions:not([hidden]) { display: inline-flex; vertical-align: middle; }
+  .results #start { vertical-align: middle; }
+  .results button { font-size: 12px; padding-inline: 11px; }
+}
+.results .overlay-note { order: 2; }
+#debrief { padding: 10px; text-align: left; color: #d7e9e4; font: 12px/1.5 var(--mono); }
+#debrief p { margin: 7px 0; }
+#debrief p:first-child { color: var(--mint); font-weight: bold; }
+.balance-chart { display: flex; gap: 3px; height: 72px; border-bottom: 1px solid #779592; }
+.balance-chart div { display: flex; align-items: end; flex: 1; }
+.balance-chart i { flex: 1; background: var(--mint); }
+.balance-chart i + i { background: #f5a782; }
+#campaign-dialog .sector-route {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%;
+  margin: 18px 0; background: linear-gradient(#799995,#799995) center/100% 1px no-repeat;
+}
+.sector-route button {
+  position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+  border: 1px solid #638389; border-radius: 7px; padding: 30px 4px 7px;
+  font-weight: bold; font-size: 14px; background: #132934;
+}
+.sector-route img { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; z-index: -2; }
+.sector-route button::before { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, #081b23ed 64%); z-index: -1; }
+.sector-route small { display: block; color: var(--mint); margin-top: 4px; font: 11px var(--mono); }
+.sector-route button:is(.route-next,:hover) { border-color: #ffa474; box-shadow: inset 0 0 0 1px #ffa474; }
+.sector-heading h3 { scroll-margin-block: 30px; }
+#upgrade-options:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+#upgrade-options p { grid-column: 1 / -1; margin: 0; }
+#upgrade-options button { margin: 0; padding: 6px; line-height: 1.25; }
+#upgrade-options button span { color: #d7e7e6; font-size: 12px; }
+
+@media (min-width: 1024px) and (min-height: 650px) {
+  .focused-play .battle-panel {
+    --field-height: clamp(330px, 100svh - 354px, 520px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(302px, 28%);
+    grid-template-rows: auto auto;
+  }
+  .focused-play .telemetry { grid-column: 1 / -1; }
+  .focused-play .battle-scroll { display: grid; align-items: center; min-width: 0; }
+  .focused-play .board-stack { max-width: calc(var(--field-height) * 1080 / 660); }
+  .focused-play .tactical-rail {
+    display: flex; flex-direction: column; height: var(--field-height);
+    overflow-y: auto; border-left: 1px solid #405862; background: #122630;
+    scrollbar-width: thin;
+  }
+  .tactical-rail > * { flex-shrink: 0; }
+  .focused-play .wave-control, .focused-play .threat-strip {
+    flex-direction: column; align-items: stretch; gap: 6px; padding: 9px 12px;
+  }
+  .focused-play .wave-copy, #field-preview { flex: none; }
+  .focused-play .wave-forecast { padding: 0; }
+  .focused-play .field-status, .focused-play .grid-help { gap: 6px; padding: 6px 12px; flex-wrap: wrap; }
+  .focused-play .crew-details:has(#upgrade-options:not([hidden])) { flex-wrap: nowrap; }
+  .focused-play #upgrade-options { flex: 0 1 56%; order: 0; padding: 0; border: 0; }
+}
+@media (max-width: 700px) {
+  #launch { gap: 6px; }
+  #launch button { padding: 10px; font-size: 14px; flex: auto; }
+  #launch-progress { font-size: 11px; }
+  .focused-play .wave-control { gap: 5px; }
+  #lesson { font-size: 11px; gap: 4px; }
+  .focused-play .crew-details:has(#upgrade-options:not([hidden])) #selected-detail > span { display: none; }
+  #upgrade-options button { overflow-wrap: anywhere; }
+  #campaign-dialog .sector-route { gap: 3%; }
+  .sector-route button { font-size: 12px; }
+}
+@media (min-width: 650px) and (max-height: 480px) and (orientation: landscape) {
+  .focused-play:not(.zoomed-field) .battle-panel { position: relative; }
+  .focused-play:not(.zoomed-field) .battle-panel:has(#overlay[hidden]) #crew-jump {
+    display: inline-flex; position: absolute; right: 5px; top: 70px; z-index: 3;
+    max-width: 64px; font-size: 11px; background: #1a303b;
+  }
+}

@@ -163,6 +163,7 @@ test("public-control expedition completes all six missions, persists stars, repl
       }
       await page.setViewportSize({ width: 1000, height: 1000 });
     }
+    if (index < 5) await expect(page.locator("#campaign-next")).toBeFocused();
     await page.locator("#mission-receipt summary").click();
     const transactions = await page
       .locator("#receipt-sources tbody td")
@@ -173,6 +174,8 @@ test("public-control expedition completes all six missions, persists stars, repl
     if (index === 0) {
       await expect(page.locator("#tactical-report")).toBeVisible();
       await page.locator("#tactical-report summary").click();
+      await expect(page.locator("#debrief")).toContainText("damage/credit");
+      await expect(page.locator("#debrief .balance-chart")).toBeVisible();
       const reportRows = page.locator("#tactical-rows tr");
       await expect(reportRows).not.toHaveCount(0);
       const damageColumn = await page.locator("#tactical-report")

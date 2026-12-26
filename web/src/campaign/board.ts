@@ -19,17 +19,20 @@ export const campaignMarkup = `
   <p class="campaign-rule">One shield, one star. Win with all three for three stars. Your best rating stays with you.</p>
   <p id="campaign-save-warning" class="save-warning" role="status" hidden></p>
   <p id="campaign-active-note"></p>
-  <div id="campaign-sectors">${(Object.keys(ENVIRONMENTS) as MapKind[])
+  <div id="campaign-sectors">
+    <nav class="sector-route" aria-label="Jump to sector">${(Object.keys(ENVIRONMENTS) as MapKind[]).map(key =>
+      `<button data-jump="${key}"><img data-sector-art="${key}" alt=""><span>${ENVIRONMENTS[key].name}</span><small id="route-${key}"></small></button>`
+    ).join("")}</nav>${(Object.keys(ENVIRONMENTS) as MapKind[])
     .map(
       (environment) => `
     <section class="campaign-sector" aria-labelledby="sector-${environment}">
-      <div class="sector-heading"><img data-sector-art="${environment}" alt="" width="144" height="81" decoding="async"><div><span class="micro-label">SECTOR ${ENVIRONMENTS[environment].number}</span><h3 id="sector-${environment}">${ENVIRONMENTS[environment].name}</h3></div></div>
+      <div class="sector-heading"><img data-sector-art="${environment}" alt="" width="144" height="81" decoding="async"><div><span class="micro-label">SECTOR ${ENVIRONMENTS[environment].number}</span><h3 tabindex="-1" id="sector-${environment}">${ENVIRONMENTS[environment].name}</h3></div></div>
       <div class="campaign-cards">${CAMPAIGN_ORDER.filter(
         (id) => MISSIONS[id].environment === environment,
       )
         .map((id) => {
           const mission = MISSIONS[id];
-          return `<article class="campaign-card" data-mission-card="${id}"><div class="campaign-card-top"><span class="mission-index">${String(mission.order).padStart(2, "0")}</span><span id="rating-${id}" class="card-rating"></span></div><h4>${mission.title}</h4><p>${mission.description}</p><p id="state-${id}" class="card-state"></p><button data-review="${id}" class="secondary-button" aria-describedby="state-${id}"><span data-review-label>Review mission ${String(mission.order).padStart(2, "0")}</span> ${actionArrow}</button></article>`;
+          return `<article class="campaign-card" data-mission-card="${id}"><div class="campaign-card-top"><span class="mission-index">${String(mission.order).padStart(2, "0")}</span><span id="rating-${id}" class="card-rating"></span></div><h4>${mission.title}</h4><p>${mission.description}</p><p class="badges" id="badges-${id}"></p><p id="state-${id}" class="card-state"></p><button data-review="${id}" class="secondary-button" aria-describedby="state-${id}"><span data-review-label>Review mission ${String(mission.order).padStart(2, "0")}</span> ${actionArrow}</button></article>`;
         })
         .join("")}</div>
     </section>`,
@@ -46,13 +49,19 @@ export const campaignMarkup = `
   <div class="campaign-footer"><button id="campaign-standalone" class="secondary-button">Standalone destinations ${actionArrow}</button><button id="campaign-reset" class="nav-button">Reset campaign progress</button></div>
   <p class="campaign-rule">Progress is saved only in this browser. In-progress missions are not saved.</p>
 </dialog>
-<dialog id="campaign-reset-dialog" aria-labelledby="campaign-reset-title"><h2 id="campaign-reset-title">Clear your expedition record?</h2><p>Delete campaign completions, stars and saved best results in this browser. Sound and reduced-motion settings stay as they are. This cannot be undone.</p><div class="dialog-actions"><button id="campaign-reset-cancel" class="secondary-button" autofocus>Keep progress</button><button id="campaign-reset-confirm" class="primary-button">Reset campaign progress</button></div></dialog>`;
+<dialog id="campaign-reset-dialog" aria-labelledby="campaign-reset-title"><h2 id="campaign-reset-title">Clear your expedition record?</h2><p>Delete campaign completions, challenge badges, stars and saved best results in this browser. Sound and reduced-motion settings stay as they are. This cannot be undone.</p><div class="dialog-actions"><button id="campaign-reset-cancel" class="secondary-button" autofocus>Keep progress</button><button id="campaign-reset-confirm" class="primary-button">Reset campaign progress</button></div></dialog>`;
 
 export class CampaignBoard {
   selected: MissionId | null = null;
   private get = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById(id) as T;
   constructor(onReview: (id: MissionId) => void) {
+    document.querySelectorAll<HTMLElement>("[data-jump]").forEach(button =>
+      button.addEventListener("click", () => {
+        const heading = this.get("sector-" + button.dataset.jump);
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "start" });
+      }));
     this.get("difficulty").addEventListener("change", () =>
       this.describeDifficulty(),
     );
@@ -69,6 +78,13 @@ export class CampaignBoard {
     currentTitle: string,
   ): void {
     const summary = campaignSummary(progress);
+    for (const key of Object.keys(ENVIRONMENTS)) {
+      const ids = CAMPAIGN_ORDER.filter(id => MISSIONS[id].environment === key);
+      const stars = ids.reduce((n, id) => n + (progress.best[id]?.stars ?? 0), 0);
+      const label = this.get("route-" + key);
+      label.textContent = ids.some(id => isUnlocked(progress, id)) ? stars + " / 6 ★" : "Locked";
+      label.parentElement!.classList.toggle("route-next", !!summary.next && ids.includes(summary.next));
+    }
     this.get("campaign-progress").textContent =
       `${summary.completed} / 6 missions complete · ${summary.stars} / 18 stars${summary.next ? ` · Next: ${MISSIONS[summary.next].title}` : " · Chapter one complete. Every frontier secured."}`;
     const notice = this.get("campaign-save-warning");
